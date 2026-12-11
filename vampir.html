@@ -12,6 +12,19 @@ let second='';try{second=await read(enhanced);}catch(e){console.warn('Second OCR
 const candidates=new Map(),seenPowers=new Set();
 for(const pass of [raw,second]){let pending='';for(const line of pass.split(/\r?\n/)){const t=line.trim();if(!t)continue;const m=t.match(/(?:^|[^\d])(\d{1,3}(?:[ \u00a0\u202f.,]\d{3})+|\d{5,12})\s*$/);if(!m){pending=/^[\p{L}\p{N}_-]+$/u.test(t)&&/\p{L}/u.test(t)?t:'';continue;}const power=m[1].replace(/\D/g,'');seenPowers.add(power);const prefix=t.slice(0,t.lastIndexOf(m[1])).trim();const name=(prefix.split(/\s+/).pop()||pending).replace(/^[^\p{L}\p{N}_-]+|[^\p{L}\p{N}_-]+$/gu,'');pending='';if(!name||!/^[\p{L}\p{N}_-]+$/u.test(name)||!/\p{L}/u.test(name)||/^(Имя|мощь|Элита|Общие|Глава|Ученик)$/iu.test(name))continue;if(!candidates.has(power))candidates.set(power,new Set());candidates.get(power).add(name);}}
 const rows=[];for(const power of seenPowers){const names=[...(candidates.get(power)||[])];rows.push((names.length===1?names[0]:'')+';'+power);}
+if(rows.some(r=>r.startsWith(';'))){
+$('rosterChat').textContent='Дополнительная проверка кириллицы…';
+try{
+const {createWorker}=await import('https://esm.sh/tesseract.js@5.1.1');
+const worker=await createWorker('rus+eng');
+try{
+await worker.setParameters({tessedit_pageseg_mode:'6'});
+const result=await worker.recognize(enhanced);
+const lines=result.data.text.split(/\r?\n/);
+for(const line of lines){const m=line.trim().match(/(\d{1,3}(?:[ \u00a0]\d{3})+|\d{5,12})\s*$/);if(!m)continue;const power=m[1].replace(/\D/g,'');const prefix=line.slice(0,line.lastIndexOf(m[1])).trim();const name=prefix.split(/\s+/).pop();if(!name||!/^[\p{L}\p{N}_-]+$/u.test(name)||!/\p{Script=Cyrillic}/u.test(name))continue;const index=rows.indexOf(';'+power);if(index>=0)rows[index]=name+';'+power;}
+}finally{await worker.terminate();}
+}catch(e){console.warn('Cyrillic fallback failed',e);}
+}
 return {rows,raw:raw+'\n---\n'+second};
 }
 
