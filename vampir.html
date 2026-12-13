@@ -11,31 +11,29 @@ const raw=await read(canvas);
 const enhanced=document.createElement('canvas');enhanced.width=canvas.width;enhanced.height=canvas.height;const ctx=enhanced.getContext('2d');ctx.drawImage(canvas,0,0);const im=ctx.getImageData(0,0,enhanced.width,enhanced.height);for(let i=0;i<im.data.length;i+=4){const v=Math.max(0,Math.min(255,(0.299*im.data[i]+0.587*im.data[i+1]+0.114*im.data[i+2]-35)*1.8));im.data[i]=im.data[i+1]=im.data[i+2]=v;}ctx.putImageData(im,0,0);
 $('rosterChat').textContent='PaddleOCR: повторная проверка контрастного изображения…';
 let second='';try{second=await read(enhanced);}catch(e){console.warn('Second OCR pass failed',e);}
-// Spatial OCR: one physical row, one power value; never union conflicting numeric passes.
+// Read the actual numeric column separately, then recognize each nickname on its own row.
 try{
 const {createWorker}=await import('https://esm.sh/tesseract.js@5.1.1');
 const worker=await createWorker('rus+eng');
 try{
+const W=canvas.width,H=canvas.height;
+const crop=(x,y,w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));c.getContext('2d').drawImage(enhanced,x,y,w,h,0,0,c.width,c.height);return c;};
 await worker.setParameters({tessedit_pageseg_mode:'11',user_defined_dpi:'300'});
 const result=await worker.recognize(enhanced);
-const words=result.data.words||[], W=canvas.width,H=canvas.height;
+const words=result.data.words||[];
 const header=words.find(w=>/^(имя|name)$/iu.test(w.text.trim()));
-const powerHeader=words.find(w=>/^(мощь|power)$/iu.test(w.text.trim()));
-if(header&&powerHeader&&powerHeader.bbox.x0>header.bbox.x0){
-const top=Math.max(header.bbox.y1,powerHeader.bbox.y1), split=(header.bbox.x1+powerHeader.bbox.x0)/2;
-const numeric=words.filter(w=>w.bbox.x0>split&&w.bbox.y0>top&&/^\d+$/.test(w.text.trim()));
+const ph=words.find(w=>/^(мощь|power)$/iu.test(w.text.trim()));
+if(header&&ph&&ph.bbox.x0>header.bbox.x0){
+const top=Math.max(header.bbox.y1,ph.bbox.y1),left=Math.round((header.bbox.x1+ph.bbox.x0)/2);
+const pc=crop(left,top,W-left,H-top);
+await worker.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:'0123456789 '});
+const pr=await worker.recognize(pc);
 const groups=[];
-for(const w of numeric.sort((a,b)=>a.bbox.y0-b.bbox.y0)){const y=(w.bbox.y0+w.bbox.y1)/2;let g=groups.find(g=>Math.abs(g.y-y)<Math.max(8,(w.bbox.y1-w.bbox.y0)*.6));if(!g){g={y,words:[]};groups.push(g);}g.words.push(w);}
-const known=(await rosterApi({action:'list'})).rows.map(r=>r.nickname);
-const rows=[],warnings=[],corrections=[],used=new Set();
-for(const g of groups){const power=g.words.sort((a,b)=>a.bbox.x0-b.bbox.x0).map(w=>w.text).join('');if(!/^\d{5,9}$/.test(power))continue;
-const height=Math.max(...g.words.map(w=>w.bbox.y1-w.bbox.y0));const tokens=words.filter(w=>w.bbox.x0>header.bbox.x0-W*.12&&w.bbox.x1<split&&Math.abs((w.bbox.y0+w.bbox.y1)/2-g.y)<height*.8&&/\p{L}/u.test(w.text)).map(w=>w.text.replace(/[^\p{L}\p{N}_-]/gu,''));
-const hits=[...new Set(tokens.map(t=>classMatch(t,known.map(n=>[n,n]))).filter(Boolean))];let name=hits.length===1&&!used.has(hits[0])?hits[0]:'';
-if(!name){const left=Math.max(0,Math.round(header.bbox.x0-W*.06)),right=Math.round(split),y=Math.max(0,Math.round(g.y-height*1.1)),bottom=Math.min(H,Math.round(g.y+height*1.1));const crop=document.createElement('canvas');crop.width=right-left;crop.height=bottom-y;crop.getContext('2d').drawImage(enhanced,left,y,crop.width,crop.height,0,0,crop.width,crop.height);await worker.setParameters({tessedit_pageseg_mode:'7'});const rr=await worker.recognize(crop);const matches=[...new Set(rr.data.text.trim().split(/\s+/).map(t=>classMatch(t,known.map(n=>[n,n]))).filter(Boolean))];if(matches.length===1&&!used.has(matches[0]))name=matches[0];}
-if(name)used.add(name);else warnings.push('Строка '+(rows.length+1)+': проверь ник');
-rows.push(name+';'+power);
-}
-if(rows.length>=2){return {rows,raw:result.data.text,corrections,warnings};}
+for(const w of (pr.data.words||[]).filter(w=>/^\d+$/.test(w.text.trim())).sort((a,b)=>a.bbox.y0-b.bbox.y0)){const y=(w.bbox.y0+w.bbox.y1)/2+top;let g=groups.find(g=>Math.abs(g.y-y)<Math.max(8,(w.bbox.y1-w.bbox.y0)*.7));if(!g){g={y,words:[]};groups.push(g);}g.words.push(w);}
+await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:''});
+const roster=(await rosterApi({action:'list'})).rows,known=roster.map(r=>[r.nickname,r.nickname]),rows=[],warnings=[],corrections=[],used=new Set();
+for(const g of groups){let power=g.words.sort((a,b)=>a.bbox.x0-b.bbox.x0).map(w=>w.text).join('');if(!/^\d{5,9}$/.test(power))continue;const height=Math.max(...g.words.map(w=>w.bbox.y1-w.bbox.y0));const x=Math.max(0,Math.round(header.bbox.x0+W*.015)),y=Math.max(0,Math.round(g.y-height*1.25)),bottom=Math.min(H,Math.round(g.y+height*1.25));const nc=crop(x,y,left-x,bottom-y);const rr=await worker.recognize(nc);const tokens=rr.data.text.trim().split(/\s+/).filter(t=>/^[\p{L}\p{N}_-]{2,80}$/u.test(t)&&/\p{L}/u.test(t));const hits=[...new Set(tokens.map(t=>classMatch(t,known)).filter(Boolean))];let name=hits.length===1&&!used.has(hits[0])?hits[0]:'';if(!name&&hits.length===0&&tokens.length===1){name=tokens[0];warnings.push('Новый или неизвестный ник: '+name+' — проверь вручную');}if(name&&used.has(name))name='';if(name)used.add(name);else warnings.push('Строка '+(rows.length+1)+': проверь ник');const old=roster.find(r=>r.nickname===name);if(old&&Number(old.combat_power)>0&&(Number(power)>Number(old.combat_power)*1.5||Number(power)<Number(old.combat_power)*.5)){warnings.push('Подозрительный БМ '+name+': '+power+' — введи вручную');power='';}rows.push(name+';'+power);}
+if(rows.length>=2)return {rows,raw:result.data.text,corrections,warnings};
 }
 }finally{await worker.terminate();}
 }catch(e){console.warn('Spatial OCR fallback',e);}
@@ -62,9 +60,9 @@ const visualMatch=n=>{if(!n||n.length<4)return null;const hits=known.filter(k=>v
 for(let i=0;i<rows.length;i++){const [name,power]=rows[i].split(';');const alternatives=[...new Set([...(russian.get(power)||[]),...(candidates.get(power)||[])])];const same=knownRoster.filter(r=>r.nickname.normalize('NFKC').toLowerCase()===name.normalize('NFKC').toLowerCase());const established=same.filter(r=>r.character_class);const canonical=established.length===1?established[0]:same.length===1?same[0]:null;if(canonical){rows[i]=canonical.nickname+';'+power;if(canonical.nickname!==name)corrections.push(name+' → '+canonical.nickname);continue;}const visualHits=new Set([name,...alternatives].map(visualMatch).filter(Boolean));const matches=known.filter(n=>(name&&skeleton(n)===skeleton(name))||alternatives.includes(n)||visualHits.has(n));let chosen='';if(matches.length===1)chosen=matches[0];else if(matches.length>1){rows[i]=';'+power;warnings.push(name||power);continue;}else if(name){const key=skeleton(name);const ranked=known.map(n=>({n,d:distance(key,skeleton(n))})).sort((a,b)=>a.d-b.d);const best=ranked[0],next=ranked[1];const limit=key.length>=8?2:key.length>=4?1:0;if(best&&best.d<=limit){if(!next||next.d>best.d){chosen=best.n;}else{rows[i]=';'+power;warnings.push(name);continue;}}}
 if(!chosen&&alternatives.length){const hits=new Set();for(const alt of alternatives){const key=skeleton(alt);if(key.length<4)continue;const ranked=known.map(n=>({n,d:distance(key,skeleton(n))})).sort((a,b)=>a.d-b.d);if(ranked[0]?.d<=(key.length>=8?2:1)&&(!ranked[1]||ranked[1].d>ranked[0].d))hits.add(ranked[0].n);}if(hits.size===1)chosen=[...hits][0];}
 if(!chosen&&alternatives.length===1){const alt=alternatives[0];if(known.includes(alt)&&(!name||skeleton(name)===skeleton(alt)))chosen=alt;}
-if(!chosen&&name&&!known.includes(name)&&known.length){warnings.push('Неизвестный ник '+name+' — проверь вручную');}if(chosen){rows[i]=chosen+';'+power;if(chosen!==name)corrections.push((name||'пусто')+' → '+chosen);}}
+if(!chosen&&name&&!known.includes(name)&&known.length){const fresh=alternatives.filter(t=>t.length>=2&&!known.includes(t));if(name.length<2&&fresh.length===1){rows[i]=fresh[0]+';'+power;warnings.push('Новый или неизвестный ник '+fresh[0]+' — проверь вручную');}else warnings.push('Неизвестный ник '+name+' — проверь вручную');}if(chosen){rows[i]=chosen+';'+power;if(chosen!==name)corrections.push((name||'пусто')+' → '+chosen);}}
 const counts=new Map();for(const row of rows){const n=row.split(';')[0];if(n)counts.set(n,(counts.get(n)||0)+1);}for(let i=0;i<rows.length;i++){const [n,p]=rows[i].split(';');if(n&&counts.get(n)>1){warnings.push(n);rows[i]=';'+p;}}
-for(let i=0;i<rows.length;i++){const [name,power]=rows[i].split(';');const old=knownRoster.find(r=>r.nickname===name);if(old&&Number(old.combat_power)>0&&(Number(power)>Number(old.combat_power)*1.5||Number(power)<Number(old.combat_power)*.5))warnings.push('Проверь БМ '+name+': '+power+' (ранее '+old.combat_power+')');}
+for(let i=0;i<rows.length;i++){const [name,power]=rows[i].split(';');const old=knownRoster.find(r=>r.nickname===name);if(old&&Number(old.combat_power)>0&&(Number(power)>Number(old.combat_power)*1.5||Number(power)<Number(old.combat_power)*.5)){warnings.push('Проверь БМ '+name+': '+power+' (ранее '+old.combat_power+')');rows[i]=name+';';}}
 const used=new Set(rows.map(r=>r.split(';')[0]).filter(Boolean));for(let i=0;i<rows.length;i++){const [name,power]=rows[i].split(';');if(name)continue;const p=Number(power);const ranked=knownRoster.filter(r=>!used.has(r.nickname)&&Number(r.combat_power)>0).map(r=>({n:r.nickname,d:Math.abs(Number(r.combat_power)-p)/p})).sort((a,b)=>a.d-b.d);if(ranked[0]&&ranked[0].d<=.025&&(!ranked[1]||ranked[1].d-ranked[0].d>=.015)){warnings.push('БМ '+power+': возможно '+ranked[0].n+' (проверь и впиши ник)');}}
 return {rows,raw:raw+'\n---\n'+second,corrections,warnings};
 }
