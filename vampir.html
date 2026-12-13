@@ -14,25 +14,27 @@ let second='';try{second=await read(enhanced);}catch(e){console.warn('Second OCR
 const candidates=new Map(),seenPowers=new Set();
 for(const pass of [raw,second]){let pending='';for(const line of pass.split(/\r?\n/)){const t=line.trim();if(!t)continue;const m=t.match(/(?:^|[^\d])(\d{1,3}(?:[ \u00a0\u202f.,]\d{3})+|\d{5,12})\s*$/);if(!m){pending=/^[\p{L}\p{N}_-]+$/u.test(t)&&/\p{L}/u.test(t)?t:'';continue;}const power=m[1].replace(/\D/g,'');seenPowers.add(power);const prefix=t.slice(0,t.lastIndexOf(m[1])).trim();const name=(prefix.split(/\s+/).pop()||pending).replace(/^[^\p{L}\p{N}_-]+|[^\p{L}\p{N}_-]+$/gu,'');pending='';if(!name||!/^[\p{L}\p{N}_-]+$/u.test(name)||!/\p{L}/u.test(name)||/^(Имя|мощь|Элита|Общие|Глава|Ученик)$/iu.test(name))continue;if(!candidates.has(power))candidates.set(power,new Set());candidates.get(power).add(name);}}
 const rows=[];for(const power of seenPowers){const names=[...(candidates.get(power)||[])];rows.push((names.length===1?names[0]:'')+';'+power);}
-let known=[];try{known=(await rosterApi({action:'list'})).rows.map(r=>r.nickname);}catch(e){console.warn('Roster lookup failed',e);}
+let known=[],knownRoster=[];try{knownRoster=(await rosterApi({action:'list'})).rows;known=knownRoster.map(r=>r.nickname);}catch(e){console.warn('Roster lookup failed',e);}
 const skeleton=n=>n.normalize('NFKC').toLowerCase().replace(/ы/g,'bi').replace(/[авекмнорстух]/g,c=>({'а':'a','в':'b','е':'e','к':'k','м':'m','н':'h','о':'o','р':'p','с':'c','т':'t','у':'y','х':'x'})[c]);
 const russian=new Map();
 $('rosterChat').textContent='Дополнительная проверка кириллицы…';
 try{
 const {createWorker}=await import('https://esm.sh/tesseract.js@5.1.1');
-const worker=await createWorker('rus');
+const worker=await createWorker('rus+eng');
 try{
 await worker.setParameters({tessedit_pageseg_mode:'6'});
 const result=await worker.recognize(enhanced);
-for(const line of result.data.text.split(/\r?\n/)){const m=line.trim().match(/(\d{1,3}(?:[ \u00a0]\d{3})+|\d{5,12})\s*$/);if(!m)continue;const power=m[1].replace(/\D/g,'');const name=line.slice(0,line.lastIndexOf(m[1])).trim().split(/\s+/).pop();if(!name||!/^[\p{L}\p{N}_-]+$/u.test(name)||!/\p{Script=Cyrillic}/u.test(name))continue;if(!russian.has(power))russian.set(power,new Set());russian.get(power).add(name);}
+for(const line of result.data.text.split(/\r?\n/)){const m=line.trim().match(/(\d{1,3}(?:[ \u00a0]\d{3})+|\d{5,12})\s*$/);if(!m)continue;const power=m[1].replace(/\D/g,'');const name=line.slice(0,line.lastIndexOf(m[1])).trim().split(/\s+/).pop();if(!name||!/^[\p{L}\p{N}_-]+$/u.test(name))continue;if(!russian.has(power))russian.set(power,new Set());russian.get(power).add(name);}
 }finally{await worker.terminate();}
 }catch(e){console.warn('Cyrillic fallback failed',e);}
 const distance=(a,b)=>{a=[...a];b=[...b];const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=0;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1);}return d[a.length][b.length];};
 const corrections=[],warnings=[];
-for(let i=0;i<rows.length;i++){const [name,power]=rows[i].split(';');const alternatives=[...(russian.get(power)||[])];if(known.includes(name))continue;const matches=known.filter(n=>(name&&skeleton(n)===skeleton(name))||alternatives.includes(n));let chosen='';if(matches.length===1)chosen=matches[0];else if(matches.length>1){rows[i]=';'+power;warnings.push(name||power);continue;}else if(name){const key=skeleton(name);const ranked=known.map(n=>({n,d:distance(key,skeleton(n))})).sort((a,b)=>a.d-b.d);const best=ranked[0],next=ranked[1];const limit=key.length>=8?2:key.length>=4?1:0;if(best&&best.d<=limit){if(!next||next.d>best.d){chosen=best.n;}else{rows[i]=';'+power;warnings.push(name);continue;}}}
+for(let i=0;i<rows.length;i++){const [name,power]=rows[i].split(';');const alternatives=[...new Set([...(russian.get(power)||[]),...(candidates.get(power)||[])])];if(known.includes(name))continue;const matches=known.filter(n=>(name&&skeleton(n)===skeleton(name))||alternatives.includes(n));let chosen='';if(matches.length===1)chosen=matches[0];else if(matches.length>1){rows[i]=';'+power;warnings.push(name||power);continue;}else if(name){const key=skeleton(name);const ranked=known.map(n=>({n,d:distance(key,skeleton(n))})).sort((a,b)=>a.d-b.d);const best=ranked[0],next=ranked[1];const limit=key.length>=8?2:key.length>=4?1:0;if(best&&best.d<=limit){if(!next||next.d>best.d){chosen=best.n;}else{rows[i]=';'+power;warnings.push(name);continue;}}}
+if(!chosen&&alternatives.length){const hits=new Set();for(const alt of alternatives){const key=skeleton(alt);if(key.length<4)continue;const ranked=known.map(n=>({n,d:distance(key,skeleton(n))})).sort((a,b)=>a.d-b.d);if(ranked[0]?.d<=(key.length>=8?2:1)&&(!ranked[1]||ranked[1].d>ranked[0].d))hits.add(ranked[0].n);}if(hits.size===1)chosen=[...hits][0];}
 if(!chosen&&alternatives.length===1){const alt=alternatives[0];if(!name||skeleton(name)===skeleton(alt))chosen=alt;}
 if(chosen){rows[i]=chosen+';'+power;if(chosen!==name)corrections.push((name||'пусто')+' → '+chosen);}}
 const counts=new Map();for(const row of rows){const n=row.split(';')[0];if(n)counts.set(n,(counts.get(n)||0)+1);}for(let i=0;i<rows.length;i++){const [n,p]=rows[i].split(';');if(n&&counts.get(n)>1){warnings.push(n);rows[i]=';'+p;}}
+const used=new Set(rows.map(r=>r.split(';')[0]).filter(Boolean));for(let i=0;i<rows.length;i++){const [name,power]=rows[i].split(';');if(name)continue;const p=Number(power);const ranked=knownRoster.filter(r=>!used.has(r.nickname)&&Number(r.combat_power)>0).map(r=>({n:r.nickname,d:Math.abs(Number(r.combat_power)-p)/p})).sort((a,b)=>a.d-b.d);if(ranked[0]&&ranked[0].d<=.025&&(!ranked[1]||ranked[1].d-ranked[0].d>=.015)){warnings.push('БМ '+power+': возможно '+ranked[0].n+' (проверь и впиши ник)');}}
 return {rows,raw:raw+'\n---\n'+second,corrections,warnings};
 }
 
