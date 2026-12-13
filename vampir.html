@@ -5,7 +5,7 @@ async function localRosterOCR(file){
 if(!paddleInit)paddleInit=(async()=>{const {PaddleOcrService,V6_SMALL_MODEL}=await import('https://esm.sh/ppu-paddle-ocr@6.9.0/web');const service=new PaddleOcrService({model:V6_SMALL_MODEL,recognition:{minimumConfidence:0.45}});await service.initialize();return service;})().catch(e=>{paddleInit=null;throw e;});
 const service=await paddleInit;
 $('rosterChat').textContent='PaddleOCR распознаёт скриншот…';
-const bitmap=await createImageBitmap(file);const canvas=document.createElement('canvas');const scale=Math.min(2,2000/Math.max(bitmap.width,bitmap.height));canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+const bitmap=await createImageBitmap(file);const canvas=document.createElement('canvas');const scale=Math.max(1,Math.min(4,3200/Math.max(bitmap.width,bitmap.height)));canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
 const read=async(c)=>{const result=await service.recognize(c,{strategy:'per-line'});return typeof result.text==='string'?result.text:Array.isArray(result.text)?result.text.join('\n'):'';};
 const raw=await read(canvas);
 const enhanced=document.createElement('canvas');enhanced.width=canvas.width;enhanced.height=canvas.height;const ctx=enhanced.getContext('2d');ctx.drawImage(canvas,0,0);const im=ctx.getImageData(0,0,enhanced.width,enhanced.height);for(let i=0;i<im.data.length;i+=4){const v=Math.max(0,Math.min(255,(0.299*im.data[i]+0.587*im.data[i+1]+0.114*im.data[i+2]-35)*1.8));im.data[i]=im.data[i+1]=im.data[i+2]=v;}ctx.putImageData(im,0,0);
@@ -22,7 +22,7 @@ try{
 const {createWorker}=await import('https://esm.sh/tesseract.js@5.1.1');
 const worker=await createWorker('rus+eng');
 try{
-await worker.setParameters({tessedit_pageseg_mode:'6'});
+await worker.setParameters({tessedit_pageseg_mode:'6',user_defined_dpi:'300'});
 const result=await worker.recognize(enhanced);
 for(const line of result.data.text.split(/\r?\n/)){const m=line.trim().match(/(\d{1,3}(?:[ \u00a0]\d{3})+|\d{5,12})\s*$/);if(!m)continue;const power=m[1].replace(/\D/g,'');const name=line.slice(0,line.lastIndexOf(m[1])).trim().split(/\s+/).pop();if(!name||!/^[\p{L}\p{N}_-]+$/u.test(name))continue;if(!russian.has(power))russian.set(power,new Set());russian.get(power).add(name);}
 }finally{await worker.terminate();}
@@ -36,6 +36,7 @@ if(!chosen&&alternatives.length){const hits=new Set();for(const alt of alternati
 if(!chosen&&alternatives.length===1){const alt=alternatives[0];if(known.includes(alt)&&(!name||skeleton(name)===skeleton(alt)))chosen=alt;}
 if(!chosen&&name&&!known.includes(name)&&known.length){warnings.push('Неизвестный ник '+name+' — проверь вручную');}if(chosen){rows[i]=chosen+';'+power;if(chosen!==name)corrections.push((name||'пусто')+' → '+chosen);}}
 const counts=new Map();for(const row of rows){const n=row.split(';')[0];if(n)counts.set(n,(counts.get(n)||0)+1);}for(let i=0;i<rows.length;i++){const [n,p]=rows[i].split(';');if(n&&counts.get(n)>1){warnings.push(n);rows[i]=';'+p;}}
+for(let i=0;i<rows.length;i++){const [name,power]=rows[i].split(';');const old=knownRoster.find(r=>r.nickname===name);if(old&&Number(old.combat_power)>0&&(Number(power)>Number(old.combat_power)*1.5||Number(power)<Number(old.combat_power)*.5))warnings.push('Проверь БМ '+name+': '+power+' (ранее '+old.combat_power+')');}
 const used=new Set(rows.map(r=>r.split(';')[0]).filter(Boolean));for(let i=0;i<rows.length;i++){const [name,power]=rows[i].split(';');if(name)continue;const p=Number(power);const ranked=knownRoster.filter(r=>!used.has(r.nickname)&&Number(r.combat_power)>0).map(r=>({n:r.nickname,d:Math.abs(Number(r.combat_power)-p)/p})).sort((a,b)=>a.d-b.d);if(ranked[0]&&ranked[0].d<=.025&&(!ranked[1]||ranked[1].d-ranked[0].d>=.015)){warnings.push('БМ '+power+': возможно '+ranked[0].n+' (проверь и впиши ник)');}}
 return {rows,raw:raw+'\n---\n'+second,corrections,warnings};
 }
