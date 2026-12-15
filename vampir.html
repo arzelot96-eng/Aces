@@ -301,6 +301,31 @@
 #authorizedDialog #authorizedList button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:14px;overflow-wrap:anywhere;padding:10px 6px;border:0;border-bottom:1px solid #65453d80;background:transparent;box-shadow:none;text-align:left;color:#f4cbaa}
 #authorizedDialog #authorizedList button:is(:hover,:focus-visible){color:#ffd7e1;background:#7c2d4540;text-shadow:0 0 7px #ea4777}
 #authorizedList small{color:#c6a9ac;text-align:right}
+#claimProfile{box-sizing:border-box;width:min(380px,92vw);max-height:85dvh;overflow:auto;background:linear-gradient(140deg,#2c1923,#130d12);color:#eac8ac;padding:19px;border:1px solid #986951;border-radius:6px;box-shadow:0 12px 48px #000b}
+#claimProfile::backdrop{background:#090508aa}
+#claimClose{position:absolute;top:6px;right:6px;width:38px;height:38px;padding:0;background:transparent;color:#ffc6bd;font-size:26px}
+#claimClose:hover{color:white;text-shadow:0 0 8px #fe829e}
+#claimTitle{margin:0 35px 12px 0;overflow-wrap:anywhere}
+.claimDesc,.claimStats,.claimStats>span,.claimLine{display:flex;align-items:center;gap:8px}
+.claimLine{justify-content:space-between;flex-wrap:wrap}.claimLine .claimStats{margin-left:auto}.loot-claimants{min-width:0;box-sizing:border-box}
+.claimDesc{flex-wrap:wrap;margin-bottom:12px}
+.claimDesc small{width:100%;overflow-wrap:anywhere}
+.claimDesc img{width:29px;height:29px}
+.claimDesc b{margin-left:auto}
+.claimStats{flex:none;gap:13px;font-size:13px;color:#edc8a9;font-variant-numeric:tabular-nums}
+.claimStats>span{gap:4px}
+.claimStats svg{color:#ffd08c;height:20px;width:auto;filter:drop-shadow(0 0 4px #da768e60)}
+#claimDetail .claimStats{justify-content:space-around;border-block:1px solid #694539;padding:10px 0;flex-wrap:wrap}
+#claimDetail p{font-size:14px;margin:12px 0 4px}
+.claimGear{display:block;width:100%;max-height:43dvh;object-fit:contain}
+#profile #lootDialog .claimNick{min-width:0;background:transparent;border:0;margin:0;padding:5px 0;color:#ffbdc9;text-align:left;overflow-wrap:anywhere;text-shadow:0 0 7px #b44261;box-shadow:none}
+#profile #lootDialog .claimNick:is(:hover,:focus-visible){color:#fff3dc;text-shadow:0 0 9px #ff7195}
+#drawDialog .drawChoice{grid-template-columns:19px 24px minmax(0,1fr) auto;gap:6px}
+#drawDialog .drawChoice input{width:17px;height:17px;margin:0;padding:0;accent-color:#b04b67;opacity:1}
+#drawDialog label.drawChoice,#drawDialog label.drawChoice input{cursor:pointer}
+#drawDialog label.drawChoice:hover{background:#85345338}
+#drawDialog .omitted,#drawDialog .omitted b{color:#c09ba3}
+.wheelSlot{min-width:0;text-align:center}
 </style></head><body><main><small><a class="aces-home" href="./index.html" title="На главную ACES — выбор проекта">ACES</a> • VAMPIR</small><h1>VAMPIR</h1><p id="status" role="status">Проверяем авторизацию…</p><button id="login" hidden>Войти через Discord</button><button id="logout" hidden>Выйти</button><section id="profile" hidden><div class="portal-shell"><nav class="portal-nav" aria-label="Разделы клана"><small><a class="aces-home" href="./index.html" title="На главную ACES — выбор проекта">ACES</a> / КЛАН</small><button id="navAdmin" hidden><span>Администрация</span><svg viewBox="0 0 48 38" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 11 17 20 24 6 31 20 40 11 36 29H12Z" fill="#54212c"/><path d="M9 13 14 29M39 13 34 29M12 26Q24 23 36 26M13 32H35"/><path d="m24 13 3.8 6-3.8 5-3.8-5Z" fill="#f54257"/><path d="m5 7 3 2-1 3-3-2ZM43 7l-3 2 1 3 3-2ZM24 1l2 2-2 2-2-2Z" fill="currentColor" stroke="none"/></svg></button><button id="navProfile" aria-current="page"><span>Профиль</span><svg viewBox="0 0 48 38" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 32 14 27 9 25 14 16Q15 7 24 4 33 7 34 16L39 25 34 27 43 32 30 30 24 35 18 30Z" fill="#321522"/><path d="M14 23Q15 15 24 11 33 15 34 23L30 26 24 31 18 26Z" fill="#140c14"/><path d="m18 19 4 1.5m8-1.5-4 1.5" stroke="#ff6675" stroke-width="2.4"/><path d="M15 27 10 20 17 23M33 27 38 20 31 23M24 5V8"/></svg></button><button id="navRoster"><span>Участники</span><svg viewBox="0 0 48 38" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 23 7 14 13 10 17 13 15 22 17 27 4 30 8 25ZM44 23 41 14 35 10 31 13 33 22 31 27 44 30 40 25Z" fill="#431d2a"/><path d="m7 20 5-3 3 1M41 20l-5-3-3 1"/><path d="M10 33 17 27 13 24 16 13Q18 7 24 5 30 7 32 13L35 24 31 27 38 33 29 31 24 35 19 31Z" fill="#2b1320"/><path d="m16 21 8-7 8 7-3 5-5 4-5-4Z" fill="#130c11"/><path d="m20 21 2 1m6-1-2 1" stroke="#ff6479" stroke-width="2.2"/></svg></button><button id="navLoot"><span>Хранилище / Лут</span><svg viewBox="0 0 48 38" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 17V13Q6 6 13 6H35Q42 6 42 13V17ZM7 18H41V31H7Z" fill="#491c29"/><path d="M12 16V12Q12 8 16 6M36 16V12Q36 8 32 6M13 19V31M35 19V31M7 25l6 6m28-6-6 6M16 28H32M17 11H31"/><path d="m24 13 6 5-2 6-4 3-4-3-2-6Z" fill="#210e18"/><path d="m24 16 2.8 3.5L24 24l-2.8-4.5Z" fill="#ff435e" stroke="none"/></svg></button><button id="navActivities"><span>Активности</span><svg viewBox="0 0 48 38" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 3 7 2 20 20-4 4L9 10ZM42 3l-7 2-20 20 4 4 20-19Z" fill="#a16b4b"/><path d="m10 25 9 7m10 0 9-7M14 29l-5 5m25-5 5 5M8 32l3 3m26 0 3-3"/><path d="m24 12 6 6-6 7-6-7Z" fill="#36121b"/><path d="m24 15 2.5 3-2.5 4-2.5-4Z" fill="#ff435e" stroke="none"/></svg></button></nav><section id="lootView" class="panel" hidden><div class="target-header"><div><small><a class="aces-home" href="./index.html">ACES</a> / <a class="aces-home" href="#" id="lootHome">ХРАНИЛИЩЕ</a> / <a class="aces-home" href="#" id="lootHistory">ИСТОРИЯ</a></small><h2 id="lootTitle">Хранилище / Лут</h2><button id="lootAdd" hidden>Добавить лут</button></div><button id="drawHistory" type="button" aria-haspopup="dialog"><span>История рулетки</span>
 <svg viewBox="-60 -60 120 120" width="104" height="104" aria-hidden="true">
 <defs><linearGradient id="rouletteGold" x2="0" y2="1"><stop stop-color="#ffe4a8"/><stop offset=".5" stop-color="#b37549"/><stop offset="1" stop-color="#ffd299"/></linearGradient>
@@ -333,7 +358,10 @@
 <dialog id="staffDialog" aria-labelledby="staffTitle"><h3 id="staffTitle">Состав администрации</h3><p>Администраторы определяются по роли в Discord. Здесь можно менять список модераторов.</p><div id="staffCurrent"></div><label>Добавить модератора<select id="staffMember"></select></label><div id="staffStatus" role="status"></div><button id="staffAdd" type="button">Добавить</button><button id="staffClose" type="button">Закрыть</button></dialog><div class="admin-columns"><section class="panel admin-upload"><h3 id="uploadTitle">Загрузка скриншотов</h3><label for="rosterMode">Режим загрузки</label> <select id="rosterMode"><option value="power">Боевая мощь</option><option value="attendance">Активности</option></select>
 <div id="importSettings" hidden><label>Дата по Иркутску<input type="date" id="importDay" min="2000-01-03" max="2099-12-27"></label><label>Активность<select id="importEvent"></select></label></div><div id="importSource" role="group" aria-label="Источник списка участников" hidden><button type="button" id="sourceShot" aria-pressed="true">Скриншот</button><button type="button" id="sourceText" aria-pressed="false">Текст</button></div><p id="rosterChat" role="status">Прикрепи скриншот состава гильдии. Проверь распознанные данные перед сохранением.</p><div id="raidPanel" hidden><textarea rows="6" id="raidText" aria-label="Список участников рейда" spellcheck="false" maxlength="40000" placeholder="Вставь список из рейда (Ctrl+V)&#10;1    Никнейм    Название операции"></textarea><button type="button" id="raidParse" disabled>Найти участников</button><button type="button" id="raidReset" class="aces-home">Очистить</button></div><div id="rosterDrop" tabindex="0">Перетащи скриншот или вставь Ctrl+V<br><input id="rosterFile" type="file" accept="image/png,image/jpeg,image/webp"></div><div id="activityShots" hidden></div><img id="rosterPreview" hidden alt="Предпросмотр состава"><button id="rosterSend" disabled>Распознать</button><textarea id="rosterEdit" rows="12" hidden style="width:100%" placeholder="Ник;БМ"></textarea><div id="importReview" hidden><div class="import-tools"><strong id="importCount"></strong><button type="button" id="importClear">Снять выбор</button></div><input id="importFilter" type="search" aria-label="Поиск участника" placeholder="Поиск по составу"><div id="importNames"></div><details><summary>Распознанный текст</summary><pre id="importRaw"></pre></details></div><button id="rosterSave" hidden>Сохранить проверенные строки</button></section><div class="admin-side"><section class="panel admin-requests"><h3>Заявки на привязку и смену ника</h3><button id="refreshLinks">Обновить заявки</button><p id="requestsHint" hidden>Список изменился. Обновите заявки.</p><div id="linkRequests"></div></section><section id="admin" class="panel" hidden><h3>Профили мемберов</h3><div class="profile-controls"><select id="members" aria-label="Профиль участника"></select><button id="view">Открыть профиль</button><button id="own">Мой профиль</button></div></section>
 <section class="panel"><h3>Журнал событий</h3><button type="button" id="auditMini" aria-label="Открыть журнал событий" aria-haspopup="dialog">Открыть журнал</button></section>
-<dialog id="auditDialog" aria-labelledby="auditTitle"><h3 id="auditTitle">Журнал событий</h3><p>Время по Иркутску · Нажми на событие, чтобы открыть профиль.</p><div id="auditRows"></div><div id="auditPages"></div><form method="dialog"><button>Закрыть</button></form></dialog></div></div></section></div></section><dialog id="authorizedDialog" aria-labelledby="authorizedTitle">
+<dialog id="auditDialog" aria-labelledby="auditTitle"><h3 id="auditTitle">Журнал событий</h3><p>Время по Иркутску · Нажми на событие, чтобы открыть профиль.</p><div id="auditRows"></div><div id="auditPages"></div><form method="dialog"><button>Закрыть</button></form></dialog></div></div></section></div></section><dialog id="claimProfile" aria-labelledby="claimTitle">
+<button id="claimClose" type="button" aria-label="Закрыть профиль" autofocus>×</button>
+<h3 id="claimTitle"></h3><div id="claimDetail"></div></dialog>
+<dialog id="authorizedDialog" aria-labelledby="authorizedTitle">
 <h3 id="authorizedTitle">Авторизованы через Discord</h3>
 <div id="authorizedList"></div>
 <button type="button" id="authorizedClose">Закрыть</button></dialog>
@@ -682,30 +710,58 @@ async function openDrawHistory(page){
 function showDraw(row,page=0){
   const finished=Number.isInteger(row.winner);
   if(!finished&&portalRole!=='admin')return;
-  const token=drawView(finished?'Итоги розыгрыша':'Рулетка'),names=row.names,n=names.length;
+  const token=drawView(finished?'Итоги розыгрыша':'Рулетка'),all=row.names;
   const root=$('drawBody'),tools=$('drawTools'),result=$('drawResult');
-  const layout=drawEl('div','drawLayout'),list=drawEl('div','drawRoster');
-  const {svg,pointer}=drawWheel(names);
-  const percent=(100/n).toLocaleString('ru-RU',{maximumFractionDigits:2})+'%';
-  names.forEach((name,i)=>{
-    const entry=drawEl('div','drawRow'),num=drawEl('i','',String(i+1));
-    num.style.background=drawColors[i%drawColors.length];
-    entry.append(num,drawEl('span','',name),drawEl('b','',percent));list.append(entry);
+  const layout=drawEl('div','drawLayout'),list=drawEl('div','drawRoster'),wheel=drawEl('div','wheelSlot');
+  const checkboxes=[],entries=[];
+  let pointer,n,names,spin;
+  all.forEach((name,i)=>{
+    const entry=drawEl(finished?'div':'label','drawRow drawChoice'),num=drawEl('i'),chance=drawEl('b');
+    const check=drawEl('input');check.type='checkbox';check.checked=true;check.disabled=finished;
+    check.setAttribute('aria-label','Участвует · '+name);
+    check.onchange=update;
+    entry.append(check,num,drawEl('span','',name),chance);list.append(entry);
+    checkboxes.push(check);entries.push({entry,num,chance});
   });
-  layout.append(svg,list);root.append(drawItem(row),layout);
+  const excluded=row.excluded||[];
+  if(finished)for(const name of excluded){
+    const entry=drawEl('div','drawRow drawChoice omitted');
+    const check=drawEl('input');check.type='checkbox';check.disabled=true;check.checked=false;
+    check.setAttribute('aria-label','Исключён · '+name);
+    entry.append(check,drawEl('span','','—'),drawEl('span','',name+' · не участвовал'),drawEl('b','','0%'));list.append(entry);
+  }
+  layout.append(wheel,list);root.append(drawItem(row),layout);
+  function update(){
+    names=all.filter((_,i)=>checkboxes[i].checked);n=names.length;
+    wheel.replaceChildren();
+    if(n){const view=drawWheel(names);pointer=view.pointer;wheel.append(view.svg);}
+    else wheel.append(drawEl('p','','Выбери хотя бы одного участника'));
+    let index=0;
+    entries.forEach(({entry,num,chance},i)=>{
+      const active=checkboxes[i].checked;
+      entry.classList.toggle('omitted',!active);
+      num.style.background=active?drawColors[index%drawColors.length]:'transparent';
+      num.textContent=active?String(++index):'—';
+      chance.textContent=active?(100/n).toLocaleString('ru-RU',{maximumFractionDigits:2})+'%':'0%';
+    });
+    if(!finished){
+      spin.disabled=!n;
+      result.textContent='Участвуют '+n+' из '+all.length+' · Сними галочку, чтобы исключить игрока из этого розыгрыша.';
+    }
+  }
   function reveal(index){
     pointer.style.transform='rotate('+(index*360/n)+'deg)';
     const hit=list.children[index];hit.classList.add('win');
     list.scrollTop+=hit.getBoundingClientRect().top-list.getBoundingClientRect().top-list.clientHeight/2+hit.offsetHeight/2;
-    result.textContent='Победитель · '+names[index]+'  № '+(index+1);
+    result.textContent='Победитель · '+names[index]+'  № '+(index+1)+(excluded.length?' · Исключено: '+excluded.length:'');
   }
   if(page)tools.append(lootButton('К истории',()=>openDrawHistory(page)));
-  if(finished){reveal(row.winner);return;}
-  const spin=lootButton('Крутить',async()=>{
+  if(finished){update();reveal(row.winner);return;}
+  spin=lootButton('Крутить',async()=>{
     if(spin.disabled||portalRole!=='admin'||token!==drawToken)return;
-    spin.disabled=true;result.textContent='Проверяю состав…';
+    spin.disabled=true;checkboxes.forEach(c=>c.disabled=true);result.textContent='Проверяю состав…';
     try{
-      const data=await rosterApi({action:'draw_spin',id:row.loot_id,names});
+      const data=await rosterApi({action:'draw_spin',id:row.loot_id,names:all,excluded:all.filter((_,i)=>!checkboxes[i].checked)});
       if(token!==drawToken)return;
       if(!data.draw){
         result.textContent=data.state==='changed'?'Состав изменился. Открой список заново.':'Предмет уже выдан или удалён.';
@@ -721,11 +777,49 @@ function showDraw(row,page=0){
       }
       if(token!==drawToken)return;
       showDraw(data.draw);
-    }catch{if(token===drawToken){result.textContent='Проверь историю розыгрышей или повтори попытку.';spin.disabled=false;}}
+    }catch{if(token===drawToken){result.textContent='Проверь историю розыгрышей или повтори попытку.';spin.disabled=false;checkboxes.forEach(c=>c.disabled=false);}}
   });
-  spin.id='spinDraw';tools.append(spin);
+  spin.id='spinDraw';tools.append(spin);update();
 }
 
+function claimStats(actor){
+  const stats=drawEl('span','claimStats');
+  for(const [key,id,label] of [['week','playerWeek','Неделя'],['month','playerMonth','Месяц']]){
+    const value=actor.details?.activity?.[key]??'—',unit=drawEl('span');
+    const icon=$(id).parentElement.querySelector('svg').cloneNode(true);
+    unit.title=label+' · '+value;unit.setAttribute('aria-label',unit.title);
+    unit.append(icon,drawEl('b','',String(value)));stats.append(unit);
+  }
+  return stats;
+}
+let miniSeq=0;
+const mini=$('claimProfile');
+$('claimClose').onclick=()=>mini.close();
+mini.addEventListener('click',e=>{
+  if(e.target!==mini)return;
+  const r=mini.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)mini.close();
+});
+mini.addEventListener('close',()=>{if(!mini.open){miniSeq++;$('claimDetail').replaceChildren();}});
+$('lootDialog').addEventListener('close',()=>{if(!$('lootDialog').open&&mini.open)mini.close();});
+async function openClaimProfile(actor){
+  const seq=++miniSeq,body=$('claimDetail'),info=actor.details||{};
+  $('claimTitle').textContent=actor.name;
+  const desc=drawEl('div','claimDesc'),note=drawEl('p','','Загрузка профиля…');
+  if(Object.hasOwn(classNames,info.class))desc.append(classIcon(info.class),drawEl('span','',classNames[info.class]));
+  if(info.power!=null)desc.append(drawEl('b','','БМ '+Number(info.power).toLocaleString('ru-RU')));
+  const stats=claimStats(actor);
+  stats.children[0].prepend('Неделя ');stats.children[1].prepend('Месяц ');
+  body.replaceChildren(desc,stats,note);
+  mini.showModal();mini.scrollTop=0;
+  try{
+    const data=await rosterApi({action:'profile',nickname:actor.name});
+    if(seq!==miniSeq||!mini.open)return;
+    if(data.profile?.discord_name)desc.append(drawEl('small','','Discord · '+data.profile.discord_name));
+    note.textContent=data.image?'Экипировка':data.profile?'Экипировка ещё не добавлена':'Профиль недоступен';
+    if(data.image){const img=drawEl('img','claimGear');img.alt='Экипировка · '+actor.name;img.src=data.image;body.append(img);}
+  }catch{if(seq===miniSeq)note.textContent='Не удалось загрузить профиль.';}
+}
 function enableLootClaims(li,r,admin){
   li.classList.add('loot-click');
   const title=lootCatalog[r.item_key].name,detail=li.querySelector('small');
@@ -780,12 +874,16 @@ function enableLootClaims(li,r,admin){
         const heading=document.createElement('strong'),list=document.createElement('ol');
         heading.textContent='Претенденты · '+row.claim_count;
         list.className='loot-claimants';
-        for(const actor of row.claimants){
+        function claimEntry(actor,suffix=''){
           const entry=document.createElement('li');
-          entry.textContent=actor.name+(actor.mine?' (вы)':'');
+          const line=drawEl('div','claimLine'),nick=lootButton(actor.name+(actor.mine?' (вы)':''),()=>openClaimProfile(actor));
+          nick.className='claimNick';nick.setAttribute('aria-haspopup','dialog');
+          line.append(nick,claimStats(actor));entry.append(line);
           if(actor.mine)entry.className='claim-self';
-          list.append(entry);
+          if(suffix)entry.append(drawEl('small','',suffix));
+          return entry;
         }
+        if(!row.draw)for(const actor of row.claimants)list.append(claimEntry(actor));
         panel.append(heading,list);
         if(row.drawn&&!row.draw){
           heading.textContent='Розыгрыш завершён. Запись удалена из истории.';
@@ -793,7 +891,11 @@ function enableLootClaims(li,r,admin){
           if(admin)panel.append(lootButton('Выдать',()=>pickRecipient(r,false)));
         }else if(row.draw){
           heading.textContent='Розыгрыш завершён';
-          list.replaceChildren(...row.draw.names.map((name,i)=>drawEl('li','',name+(i===row.draw.winner?' · Победитель':''))));
+          function finalEntry(name,suffix){
+            const actor=row.claimants.find(a=>a.name===name);
+            return actor?claimEntry(actor,suffix):drawEl('li','',name+(suffix?' · '+suffix:''));
+          }
+          list.replaceChildren(...row.draw.names.map((name,i)=>finalEntry(name,i===row.draw.winner?'Победитель':'')),...(row.draw.excluded||[]).map(name=>finalEntry(name,'Не участвовал · 0%')));
           panel.append(lootButton('Итоги',()=>{dialog.close();showDraw(row.draw);}));
           if(!names&&admin)panel.append(lootButton('Выдать',()=>pickRecipient(r,false)));
         }else if(names&&admin&&portalRole==='admin'&&row.claimants.length){
