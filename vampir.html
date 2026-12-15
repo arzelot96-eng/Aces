@@ -974,8 +974,8 @@ $('importFilter').oninput=()=>{
   for(const x of importChecks)x.row.hidden=!x.nickname.toLowerCase().includes(q);
 };
 $('importClear').onclick=()=>{for(const x of importChecks)x.box.checked=false;importCount();};
-function captureColumn(gray,w,h){
-  const px=n=>Math.round(n*w),start=px(.225),end=px(.575);
+function captureColumn(gray,w,h,defense=false){
+  const px=n=>Math.round(n*w),start=px(defense ? .301 : .225),end=px(defense ? .72 : .575);
   const runs=[];
   for(let y=0;y<h;y++){
     let left=end,right=start;
@@ -996,7 +996,16 @@ function captureColumn(gray,w,h){
   const rows=[];
   for(const row of runs){
     const height=row.bottom-row.top+1,center=(row.left+row.right)/2;
-    if(height<px(.007)||height>px(.041)||center<px(.33)||center>px(.48))continue;
+    if(height<px(.007)||height>px(.041))continue;
+    if(defense){
+      // Contribution ranking: names start immediately after the class badge.
+      // Use rank and points for alignment only, never send them to OCR.
+      if(row.left>px(.345)||row.right>=end-1||!span(.225,.295,row))continue;
+      const rank=span(.025,.16,row),points=span(.76,.97,row);
+      if(rank>0&&rank<=px(.055)&&points>0&&points<=px(.19))rows.push(row);
+      continue;
+    }
+    if(center<px(.33)||center>px(.48))continue;
     const sizes=[span(.045,.18,row),span(.625,.78,row),span(.84,.98,row)];
     if(sizes.filter(v=>v>px(.032)).length>=2)continue;
     if(sizes.filter(v=>v>0&&v<=px(.042)).length<2)continue;
@@ -1025,7 +1034,8 @@ async function readScoreboard(file,names){
   ctx.drawImage(bitmap,0,0);bitmap.close();
   const data=ctx.getImageData(0,0,w,h).data,gray=new Uint8ClampedArray(w*h);
   for(let i=0;i<gray.length;i++)gray[i]=.299*data[4*i]+.587*data[4*i+1]+.114*data[4*i+2];
-  const rows=captureColumn(gray,w,h);
+  const defense=captureColumn(gray,w,h,true),capture=captureColumn(gray,w,h);
+  const rows=defense.length>capture.length?defense:capture;
   if(!rows.length)return null;
   const {bytes,width,height}=captureStrip(gray,w,h,rows);
   c.width=width;c.height=height;
@@ -1100,7 +1110,7 @@ async function readActivity(file,session){
         board.output.forEach(n=>words.add(n));board.check.forEach(v=>review.add(v));
         continue;
       }
-      if($('importEvent').value==='capture'){failed++;continue;}
+      if(['capture','defense'].includes($('importEvent').value)){failed++;continue;}
       let raw='';
       try{raw=await localRosterOCR(shot,true);}catch{}
       if(!raw.trim()){
@@ -1115,7 +1125,7 @@ async function readActivity(file,session){
   if(file!==rosterFile||session?.user.id!==activeSession?.user.id)return;
   drawImport([...words].join('\n'),names,null,suggestions);
   const hits=importChecks.filter(x=>x.box.checked).length;
-  msg.textContent='Скриншотов: '+files.length+'. '+(boards?'Строк в колонке «Персонаж»: '+total+'. ':'')+
+  msg.textContent='Скриншотов: '+files.length+'. '+(boards?'Строк с никами: '+total+'. ':'')+
     'Отмечено без повторов: '+hits+'. '+(failed?'Не удалось разобрать скриншотов: '+failed+'. ':'')+
     (missed?'Пропущено строк: '+missed+'. ':'')+(review.size?'Проверь: '+[...review].slice(0,16).join(', ')+'. ':'')+'Сверь список перед сохранением.';
 }
