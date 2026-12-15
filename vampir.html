@@ -832,7 +832,7 @@ function enableLootClaims(li,r,admin){
   function paint(row){
     r.mine=!!row.mine;r.claim_count=row.claim_count||0;
     r.drawn=!!row.drawn;
-    detail.textContent=r.drawn?'Розыгрыш завершён':r.mine?'Вы в списке претендентов':'Можно выдать';
+    detail.textContent=r.drawn?'Розыгрыш завершён':driverName&&!admin?'Только просмотр':r.mine?'Вы в списке претендентов':'Можно выдать';
     li.classList.toggle('loot-mine',r.mine);
     open.setAttribute('aria-label',title+' · '+(r.drawn?'Итоги розыгрыша':r.mine?'Отказаться':'Хочу'));
     open.setAttribute('aria-haspopup','dialog');
@@ -911,7 +911,7 @@ function enableLootClaims(li,r,admin){
         if(current())status.textContent=writing?'Не удалось сохранить заявку. Обновите хранилище.':'Не удалось загрузить список.';
       }finally{claimRevision++;pending=false;panel.inert=false;}
     }
-    if(names||r.drawn){await request();return;}
+    if(names||r.drawn||(driverName&&!admin)){await request();return;}
     if(admin&&!ownLinked){
       panel.append(lootButton('Выдать',()=>pickRecipient(r,false)));
       status.textContent='Чтобы претендовать на лут, привяжи персонажа в профиле.';
@@ -1235,7 +1235,7 @@ $('cardCorrect').onclick=()=>mutate(false);$('cardRemove').onclick=()=>mutate(tr
   for(const p of [...rows].sort((a,b)=>label(a).localeCompare(label(b),'ru'))){
     const btn=document.createElement('button'),note=document.createElement('small');
     btn.type='button';btn.textContent=label(p);
-    note.textContent=p.nickname?(p.discord!==p.nickname?p.discord:''):'Без привязки';
+    note.textContent=p.driver?'Драйвер · '+p.driver:p.nickname?(p.discord!==p.nickname?p.discord:''):'Без привязки';
     if(note.textContent)btn.append(note);
     btn.onclick=()=>{
       if(portalRole!=='admin'||!canEnter)return;
@@ -1715,7 +1715,7 @@ if(error?.context?.status===403){
 }
 if(error)throw error;return data;}
 
-let canEnter=false,ownLinked=false,joinNew=false,joinNames=new Set(),joinFree=[],needsGear=false;
+let driverName=null,canEnter=false,ownLinked=false,joinNew=false,joinNames=new Set(),joinFree=[],needsGear=false;
 function setAccess(approved,role){
   const was=canEnter,roleChanged=portalRole!==role;
   canEnter=!!approved;
@@ -1750,7 +1750,7 @@ function joinMode(fresh){
   $('joinError').textContent='';
 }
 function openJoin(){
-  if(ownLinked||ownBlocked||!activeSession||currentTarget!==selfId)return;
+  if(driverName||ownLinked||ownBlocked||!activeSession||currentTarget!==selfId)return;
   $('joinIntro').textContent=canEnter?'Привяжи персонажа для участия в розыгрышах лута.':'После подтверждения администратора откроются все разделы клана.';
   $('gearSlot').append($('gearHint'));
   joinMode(joinNew);
@@ -1777,11 +1777,16 @@ function renderLink(d,own){
   $('linkBox').hidden=!own;
   if(!own){$('gearHint').hidden=true;return;}
   const linked=d.approved===true,pending=d.link?.status==='pending';
-  ownLinked=linked;ownBlocked=!!d.blocked;
-  setAccess(!ownBlocked&&(linked||(d.role==='admin'&&d.can_enter===true)),d.role);
+  driverName=d.driver||null;ownLinked=linked;ownBlocked=!!d.blocked;
+  setAccess(!ownBlocked&&(linked||((d.role==='admin'||!!driverName)&&d.can_enter===true)),d.role);
   if(d.blocked){
     $('joinDialog').close();$('startJoin').hidden=$('checkJoin').hidden=$('gearHint').hidden=true;
     $('linkStatus').textContent='Доступ ограничен администратором.';
+    return;
+  }
+  if(driverName){
+    $('joinDialog').close();$('startJoin').hidden=$('checkJoin').hidden=$('gearHint').hidden=true;
+    $('linkStatus').textContent='Драйвер · '+driverName+' · Только просмотр';
     return;
   }
   $('startJoin').hidden=linked;
@@ -1806,7 +1811,7 @@ function renderLink(d,own){
   if(!canEnter&&!pending&&!d.skipJoin)openJoin();
 }
 $('requestLink').onclick=async()=>{
-  if(ownLinked||ownBlocked||$('requestLink').disabled)return;
+  if(driverName||ownLinked||ownBlocked||$('requestLink').disabled)return;
   const nickname=$(joinNew?'linkNick':'joinSelect').value.trim(),msg=$('joinError');
   if(!nickname||/[\s;\\]/u.test(nickname)){
     msg.textContent=joinNew?'Введи игровой ник без пробелов.':'Выбери ник из списка или нажми «Внести себя».';
@@ -1951,7 +1956,7 @@ function paintDirect(d,own){
   $('boundName').textContent=approved?'Персонаж · '+d.link.nickname:'';
   unlink.dataset.nick=approved?d.link.nickname:'';
   unlink.textContent=approved?'Отвязать от персонажа':'Удалить заявку';
-  box.hidden=own||portalRole!=='admin'||d.role!=='admin'||d.link?.status==='approved';
+  box.hidden=!!d.driver||own||portalRole!=='admin'||d.role!=='admin'||d.link?.status==='approved';
   btn.onclick=select.onchange=null;
   select.replaceChildren();hint.textContent='';
   if(box.hidden)return;
@@ -2019,6 +2024,11 @@ function paintDirect(d,own){
 }
 function paintModeration(d,own){
   paintDirect(d,own);
+  if(d.driver){
+    $('clanRole').textContent='Драйвер · '+d.driver;
+    $('ownClassStatus').textContent=(classNames[d.profile.character_class]||'Класс не указан')+' · БМ '+Number(d.profile.combat_power||0).toLocaleString('ru-RU');
+    $('profileAdminStatus').textContent='Драйвер · '+d.driver+' · Только просмотр';
+  }
   const p=d.profile,blocked=!!d.blocked;if(own)ownBlocked=blocked;
   if(own&&blocked){
     $('uploader').hidden=true;$('ownClassControls').hidden=true;$('ownClassControls').style.display='none';
@@ -2033,7 +2043,7 @@ function paintModeration(d,own){
   btn.textContent=p.manual_block?'Снять блокировку':'Заблокировать';
   btn.onclick=()=>moderatePlayer(p.manual_block?'unblocked':'blocked',p);
   $('verifyRole').onclick=()=>moderatePlayer('check_member',p);
-  $('removeGear').disabled=!p.equipment_path;
+  $('removeGear').disabled=!!d.driver||!p.equipment_path;
   $('removeGear').onclick=()=>moderatePlayer('gear_removed',p);
 }
 async function moderatePlayer(action,p){
@@ -2073,14 +2083,14 @@ function paintActivity(prefix,activity,linked=true){
     el.parentElement.title=!linked?'Нет подтверждённой привязки':!Number.isInteger(value)?'Нет данных о посещаемости':(period==='week'?'С понедельника по воскресенье':'За календарный месяц')+' · '+value;
   }
 }
-function render(d){paintActivity('personal',d.activity,d.link?.status==='approved');$('nameStatus').textContent='';selfId=d.self;currentTarget=d.profile.user_id;const own=currentTarget===selfId;$('profile').hidden=false;$('discordName').textContent=d.profile.discord_name;$('clanRole').textContent=own?(d.role==='admin'?'Администратор':'Мембер'):'Профиль игрока';const discordId=d.profile.discord_id;const validDiscord=typeof discordId==='string'&&/^\d{17,20}$/.test(discordId);const avatarLink=$('avatarLink');avatarLink.removeAttribute('href');if(validDiscord)avatarLink.href='https://discord.com/users/'+discordId;$('avatar').hidden=!d.profile.avatar_url&&!validDiscord;$('avatar').src=d.profile.avatar_url||(validDiscord?'https://cdn.discordapp.com/embed/avatars/'+Number((BigInt(discordId)>>22n)%6n)+'.png':'');const classSlot=$('profileClass');classSlot.replaceChildren();const classKey=d.profile.character_class;classSlot.hidden=!Object.hasOwn(classNames,classKey);if(!classSlot.hidden){const icon=classIcon(classKey);icon.style.width='48px';icon.style.height='48px';classSlot.append(icon);}const game=$('gameName'),renamePending=d.rename?.status==='pending';
+function render(d){paintActivity('personal',d.activity,!!d.driver||d.link?.status==='approved');$('nameStatus').textContent='';selfId=d.self;currentTarget=d.profile.user_id;const own=currentTarget===selfId;$('profile').hidden=false;$('discordName').textContent=d.profile.discord_name;$('clanRole').textContent=own?(d.role==='admin'?'Администратор':'Мембер'):'Профиль игрока';const discordId=d.profile.discord_id;const validDiscord=typeof discordId==='string'&&/^\d{17,20}$/.test(discordId);const avatarLink=$('avatarLink');avatarLink.removeAttribute('href');if(validDiscord)avatarLink.href='https://discord.com/users/'+discordId;$('avatar').hidden=!d.profile.avatar_url&&!validDiscord;$('avatar').src=d.profile.avatar_url||(validDiscord?'https://cdn.discordapp.com/embed/avatars/'+Number((BigInt(discordId)>>22n)%6n)+'.png':'');const classSlot=$('profileClass');classSlot.replaceChildren();const classKey=d.profile.character_class;classSlot.hidden=!Object.hasOwn(classNames,classKey);if(!classSlot.hidden){const icon=classIcon(classKey);icon.style.width='48px';icon.style.height='48px';classSlot.append(icon);}const game=$('gameName'),renamePending=d.rename?.status==='pending';
 game.closest('.profile-controls').hidden=d.link?.status!=='approved';
 game.value=d.profile.game_name;game.dataset.previous=d.link?.nickname||'';
 game.disabled=$('saveName').disabled=renamePending||d.link?.status!=='approved';
 $('nameStatus').textContent=renamePending?'На рассмотрении · '+d.rename.old_name+' → '+d.rename.new_name:d.rename?.status==='rejected'?'Смена ника на «'+d.rename.new_name+'» отклонена.':'';
 renderLink(d,own);const canClass=(own||d.role==='admin')&&d.link?.status==='approved';
 $('classCaption').textContent=own?'Мой класс':'Класс';
-$('saveOwnClass').dataset.nickname=canClass?d.link.nickname:'';$('ownClassControls').hidden=!canClass;$('ownClassControls').style.display=canClass?'':'none';$('ownClassSelect').replaceChildren(new Option('Выбери класс',''),...Object.entries(classNames).map(([key,label])=>new Option(label,key)));$('ownClassSelect').value=classKey||'';$('ownClassStatus').textContent=!canClass?'Выбор класса доступен после привязки персонажа.':'';$('profileAdminActions').hidden=own||d.role!=='admin';$('unlinkProfile').disabled=!d.link;$('deleteProfile').disabled=false;$('profileAdminStatus').textContent=d.link?.status==='approved'?'':d.link?.status==='pending'?'Ожидает подтверждения':'Нет активной привязки';$('uploader').hidden=!own;$('equipment').hidden=!d.image;$('equipment').src=d.image||'';$('updated').textContent=d.profile.updated_at?'Обновлено: '+new Date(d.profile.updated_at).toLocaleString('ru-RU'):'Скриншот ещё не добавлен';$('admin').hidden=!canEnter||d.role!=='admin';$('members').replaceChildren(...d.members.map(m=>new Option(m.game_name||m.discord_name,m.user_id)));$('members').value=currentTarget;paintModeration(d,own);}async function load(target){render(await api({target}));}function pick(f){if(!f)return;if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>10485760){$('chatlog').textContent='Нужен PNG, JPEG или WebP до 10 МБ.';return;}selected=f;$('chatlog').textContent='Прикреплено: '+f.name+' — нажми «Отправить скриншот».';}$('file').onchange=e=>pick(e.target.files[0]);$('drop').ondragover=e=>e.preventDefault();$('drop').ondrop=e=>{e.preventDefault();pick(e.dataTransfer.files[0]);};document.addEventListener('paste',e=>{if(!$('profile').hidden&&!$('adminView').hidden&&portalRole==='admin'){if(textMode())return;const files=[...e.clipboardData.files].filter(f=>f.type.startsWith('image/'));if(files.length){e.preventDefault();rosterBatch(files);}return;}if(!$('profile').hidden&&!$('profileView').hidden&&!$('uploader').hidden){const f=[...e.clipboardData.files].find(f=>f.type.startsWith('image/'));if(f){e.preventDefault();pick(f);}}});$('send').onclick=async()=>{if(!selected||busy)return;busy=true;$('send').disabled=true;$('chatlog').textContent='Загружаю экипировку…';try{const f=selected;const b=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.onerror=reject;r.readAsDataURL(f);});render({...await api({action:'upload',mime:f.type,base64:b}),skipJoin:true});selected=null;$('file').value='';$('chatlog').textContent='Экипировка успешно обновлена!';}catch{$('chatlog').textContent='Ошибка загрузки. Попробуй снова.';}finally{busy=false;$('send').disabled=false;}};$('saveOwnClass').onclick=async()=>{
+$('saveOwnClass').dataset.nickname=canClass?d.link.nickname:'';$('ownClassControls').hidden=!canClass;$('ownClassControls').style.display=canClass?'':'none';$('ownClassSelect').replaceChildren(new Option('Выбери класс',''),...Object.entries(classNames).map(([key,label])=>new Option(label,key)));$('ownClassSelect').value=classKey||'';$('ownClassStatus').textContent=!canClass?'Выбор класса доступен после привязки персонажа.':'';$('profileAdminActions').hidden=own||d.role!=='admin';$('unlinkProfile').disabled=!d.link;$('deleteProfile').disabled=false;$('profileAdminStatus').textContent=d.link?.status==='approved'?'':d.link?.status==='pending'?'Ожидает подтверждения':'Нет активной привязки';$('uploader').hidden=!own||!!d.driver;$('equipment').hidden=!d.image;$('equipment').src=d.image||'';$('updated').textContent=d.profile.updated_at?'Обновлено: '+new Date(d.profile.updated_at).toLocaleString('ru-RU'):'Скриншот ещё не добавлен';$('admin').hidden=!canEnter||d.role!=='admin';$('members').replaceChildren(...d.members.map(m=>new Option(m.driver?m.discord_name+' · драйвер '+m.driver:m.game_name||m.discord_name,m.user_id)));$('members').value=currentTarget;paintModeration(d,own);}async function load(target){render(await api({target}));}function pick(f){if(!f)return;if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>10485760){$('chatlog').textContent='Нужен PNG, JPEG или WebP до 10 МБ.';return;}selected=f;$('chatlog').textContent='Прикреплено: '+f.name+' — нажми «Отправить скриншот».';}$('file').onchange=e=>pick(e.target.files[0]);$('drop').ondragover=e=>e.preventDefault();$('drop').ondrop=e=>{e.preventDefault();pick(e.dataTransfer.files[0]);};document.addEventListener('paste',e=>{if(!$('profile').hidden&&!$('adminView').hidden&&portalRole==='admin'){if(textMode())return;const files=[...e.clipboardData.files].filter(f=>f.type.startsWith('image/'));if(files.length){e.preventDefault();rosterBatch(files);}return;}if(!$('profile').hidden&&!$('profileView').hidden&&!$('uploader').hidden){const f=[...e.clipboardData.files].find(f=>f.type.startsWith('image/'));if(f){e.preventDefault();pick(f);}}});$('send').onclick=async()=>{if(!selected||busy)return;busy=true;$('send').disabled=true;$('chatlog').textContent='Загружаю экипировку…';try{const f=selected;const b=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.onerror=reject;r.readAsDataURL(f);});render({...await api({action:'upload',mime:f.type,base64:b}),skipJoin:true});selected=null;$('file').value='';$('chatlog').textContent='Экипировка успешно обновлена!';}catch{$('chatlog').textContent='Ошибка загрузки. Попробуй снова.';}finally{busy=false;$('send').disabled=false;}};$('saveOwnClass').onclick=async()=>{
   const key=$('ownClassSelect').value,btn=$('saveOwnClass'),target=currentTarget,own=target===selfId;
   const nickname=btn.dataset.nickname;
   if(!nickname||(!own&&portalRole!=='admin')||!Object.hasOwn(classNames,key)){
@@ -2131,7 +2141,7 @@ async function openDossier(target){
 }
 $('view').onclick=()=>openDossier($('members').value);
 $('navProfile').onclick=$('own').onclick=()=>openDossier();
-$('equipment').onclick=async()=>{try{await load(currentTarget);$('large').src=$('equipment').src;$('zoom').showModal();}catch{status.textContent='Не удалось открыть изображение.';}};$('closeZoom').onclick=()=>$('zoom').close();let generation=0;function show(session){ownLinked=false;ownBlocked=false;auditEpoch++;$('auditDialog').close();$('auditRows').replaceChildren();$('auditMini').textContent='Открыть журнал';$('joinDialog').close();joinNew=false;needsGear=false;
+$('equipment').onclick=async()=>{try{await load(currentTarget);$('large').src=$('equipment').src;$('zoom').showModal();}catch{status.textContent='Не удалось открыть изображение.';}};$('closeZoom').onclick=()=>$('zoom').close();let generation=0;function show(session){driverName=null;ownLinked=false;ownBlocked=false;auditEpoch++;$('auditDialog').close();$('auditRows').replaceChildren();$('auditMini').textContent='Открыть журнал';$('joinDialog').close();joinNew=false;needsGear=false;
 for(const field of ['linkNick','joinPower','joinClass','joinSelect'])$(field).value='';
 setAccess(false,null);dropSections();invalidateRosterOcrCache();rosterViewSeq++;lootRequest++;$('lootRows').replaceChildren();badgeSeq++;requestSeq++;badgeBusy=false;lastBadge=null;setRequestDot(false);$('linkRequests').replaceChildren();profileRequest++;$('admin').hidden=true;$('members').replaceChildren();$('view').disabled=$('own').disabled=false;attReset();resetShots();raidRevision++;$('raidText').value='';$('raidParse').disabled=true;clearReview();const n=++generation;activeSession=session;if($('archiveDialog').open)$('archiveDialog').close();$('archiveContent').replaceChildren();growthRequest++;growthRows=[];growthHistory=[];growthSelected.clear();$('growthList').replaceChildren();$('growthSvg').replaceChildren();$('growthLegend').replaceChildren();if($('rosterCard').open)$('rosterCard').close();$('cardEquipment').removeAttribute('src');$('cardAvatar').removeAttribute('src');portalRole=null;drawToken++;$('drawDialog').close();$('lootDialog').close();rosterFile=null;rosterData=[];$('rosterRows').replaceChildren();$('rosterEdit').value='';$('rosterEdit').hidden=true;$('rosterSave').hidden=true;$('rosterSend').disabled=true;$('navAdmin').hidden=true;section('profile');if(rosterUrl){URL.revokeObjectURL(rosterUrl);rosterUrl=null;}$('rosterPreview').hidden=true;$('rosterPreview').removeAttribute('src');$('rosterFile').value='';$('profile').hidden=true;login.hidden=!!session;logout.hidden=!session;login.disabled=false;if(!session){status.textContent='Войдите через Discord для доступа к порталу клана.';return;}status.textContent='Проверяем роль в клане ACES…';setTimeout(async()=>{try{const {data,error}=await supabase.functions.invoke('check-clan-role',{body:{},headers:{Authorization:'Bearer '+session.access_token}});if(n!==generation)return;if(error)throw error;const role=data?.role;if(role==='admin'||role==='member'){status.textContent=data.blocked?'Доступ ограничен администратором.':'Добро пожаловать, '+(data.name||'игрок')+'! Ваша роль: '+(role==='admin'?'Администратор клана':'Мембер клана')+'.';const profileData=await api({});if(n===generation)render(profileData);}else if(role==='guest'){status.textContent='Вход выполнен, но доступ закрыт: необходима роль клана ACES.';}else{throw new Error('unknown role');}}catch{if(n===generation)status.textContent='Не удалось проверить роль Discord. Доступ закрыт. Обновите страницу и попробуйте снова.';}},0);}login.onclick=async()=>{login.disabled=true;try{const {error}=await supabase.auth.signInWithOAuth({provider:'discord',options:{redirectTo:new URL('vampir.html',location.href).href.split('?')[0].split('#')[0]}});if(error)throw error}catch(e){status.textContent='Не удалось начать вход: '+e.message;login.disabled=false}};logout.onclick=async()=>{if(attPending.size){section('activities');await attFlush();if(attPending.size)return;}const {error}=await supabase.auth.signOut();if(error)status.textContent=error.message};let lastAccess=Date.now(),checkingAccess=false;
 async function reviewAccess(){
@@ -2146,7 +2156,7 @@ async function reviewAccess(){
       for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();
       status.textContent='Для входа нужна роль клана в Discord.';return;
     }
-    if(canEnter!==!!data.can_enter||ownLinked!==!!data.approved||(canEnter&&portalRole!==data.role)||$('profile').hidden||!!data.blocked!==ownBlocked){
+    if(canEnter!==!!data.can_enter||driverName!==(data.driver||null)||ownLinked!==!!data.approved||(canEnter&&portalRole!==data.role)||$('profile').hidden||!!data.blocked!==ownBlocked){
       if(!data.can_enter||portalRole!==data.role)setAccess(false,null);
       await openDossier();
     }
