@@ -255,6 +255,14 @@
 #drawResult{margin:12px 0 0;text-align:center;color:#ffda99;font:bold 20px/1.4 Georgia,serif;overflow-wrap:anywhere;text-shadow:0 0 12px #fa726788}
 #profile #spinDraw{background:linear-gradient(#92344c,#4e172a);border-color:#dbab75;padding-inline:28px}
 @media(max-width:640px){.drawLayout{grid-template-columns:1fr;gap:6px}.drawLayout svg{max-height:38vh}.drawRoster{max-height:19vh}#drawDialog footer{gap:6px}#profile #drawDialog button{padding:9px}}
+#profile .historyRemove{display:inline-grid;flex:none;place-items:center;min-width:36px;width:36px;height:36px;margin:0 0 0 auto;padding:0;border:1px solid #74414a;border-radius:5px;background:#361921;color:#e29098}
+#profile .historyRemove:is(:hover,:focus-visible){color:#ffe0cc;border-color:#ea898a;background:#70293d;box-shadow:0 0 12px #ad3e5659}
+.drawEntry{display:flex;align-items:center;gap:10px}
+#profile #drawDialog .drawEntry .drawItem{min-width:0;flex:1}
+#drawDialog .drawNav{justify-content:center;gap:6px;margin-top:8px}
+#profile #drawDialog .drawNav button{margin:0;padding:7px 10px}
+#profile #drawDialog .drawNav button[aria-current]{background:#803244;border-color:#edb080;color:#fff4d6;opacity:1}
+@container(max-width:480px){.loot-item:has(.historyRemove){gap:8px;padding:8px}.loot-item:has(.historyRemove) img{width:46px;height:46px}}
 </style></head><body><main><small><a class="aces-home" href="./index.html" title="На главную ACES — выбор проекта">ACES</a> • VAMPIR</small><h1>VAMPIR</h1><p id="status" role="status">Проверяем авторизацию…</p><button id="login" hidden>Войти через Discord</button><button id="logout" hidden>Выйти</button><section id="profile" hidden><div class="portal-shell"><nav class="portal-nav" aria-label="Разделы клана"><small><a class="aces-home" href="./index.html" title="На главную ACES — выбор проекта">ACES</a> / КЛАН</small><button id="navAdmin" hidden><span>Администрация</span><svg viewBox="0 0 48 38" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 11 17 20 24 6 31 20 40 11 36 29H12Z" fill="#54212c"/><path d="M9 13 14 29M39 13 34 29M12 26Q24 23 36 26M13 32H35"/><path d="m24 13 3.8 6-3.8 5-3.8-5Z" fill="#f54257"/><path d="m5 7 3 2-1 3-3-2ZM43 7l-3 2 1 3 3-2ZM24 1l2 2-2 2-2-2Z" fill="currentColor" stroke="none"/></svg></button><button id="navProfile" aria-current="page"><span>Профиль</span><svg viewBox="0 0 48 38" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 32 14 27 9 25 14 16Q15 7 24 4 33 7 34 16L39 25 34 27 43 32 30 30 24 35 18 30Z" fill="#321522"/><path d="M14 23Q15 15 24 11 33 15 34 23L30 26 24 31 18 26Z" fill="#140c14"/><path d="m18 19 4 1.5m8-1.5-4 1.5" stroke="#ff6675" stroke-width="2.4"/><path d="M15 27 10 20 17 23M33 27 38 20 31 23M24 5V8"/></svg></button><button id="navRoster"><span>Участники</span><svg viewBox="0 0 48 38" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 23 7 14 13 10 17 13 15 22 17 27 4 30 8 25ZM44 23 41 14 35 10 31 13 33 22 31 27 44 30 40 25Z" fill="#431d2a"/><path d="m7 20 5-3 3 1M41 20l-5-3-3 1"/><path d="M10 33 17 27 13 24 16 13Q18 7 24 5 30 7 32 13L35 24 31 27 38 33 29 31 24 35 19 31Z" fill="#2b1320"/><path d="m16 21 8-7 8 7-3 5-5 4-5-4Z" fill="#130c11"/><path d="m20 21 2 1m6-1-2 1" stroke="#ff6479" stroke-width="2.2"/></svg></button><button id="navLoot"><span>Хранилище / Лут</span><svg viewBox="0 0 48 38" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 17V13Q6 6 13 6H35Q42 6 42 13V17ZM7 18H41V31H7Z" fill="#491c29"/><path d="M12 16V12Q12 8 16 6M36 16V12Q36 8 32 6M13 19V31M35 19V31M7 25l6 6m28-6-6 6M16 28H32M17 11H31"/><path d="m24 13 6 5-2 6-4 3-4-3-2-6Z" fill="#210e18"/><path d="m24 16 2.8 3.5L24 24l-2.8-4.5Z" fill="#ff435e" stroke="none"/></svg></button><button id="navActivities"><span>Активности</span><svg viewBox="0 0 48 38" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 3 7 2 20 20-4 4L9 10ZM42 3l-7 2-20 20 4 4 20-19Z" fill="#a16b4b"/><path d="m10 25 9 7m10 0 9-7M14 29l-5 5m25-5 5 5M8 32l3 3m26 0 3-3"/><path d="m24 12 6 6-6 7-6-7Z" fill="#36121b"/><path d="m24 15 2.5 3-2.5 4-2.5-4Z" fill="#ff435e" stroke="none"/></svg></button></nav><section id="lootView" class="panel" hidden><div class="target-header"><div><small><a class="aces-home" href="./index.html">ACES</a> / <a class="aces-home" href="#" id="lootHome">ХРАНИЛИЩЕ</a> / <a class="aces-home" href="#" id="lootHistory">ИСТОРИЯ</a></small><h2 id="lootTitle">Хранилище / Лут</h2><button id="lootAdd" hidden>Добавить лут</button></div><button id="drawHistory" type="button" aria-haspopup="dialog"><span>История рулетки</span>
 <svg viewBox="-60 -60 120 120" width="104" height="104" aria-hidden="true">
 <defs><linearGradient id="rouletteGold" x2="0" y2="1"><stop stop-color="#ffe4a8"/><stop offset=".5" stop-color="#b37549"/><stop offset="1" stop-color="#ffd299"/></linearGradient>
@@ -332,7 +340,9 @@ function lootCard(key,detail,editable=false){const item=lootCatalog[key],li=docu
   time.textContent=new Date(detail.issued_at).toLocaleString('ru-RU');
   small.append(time);
 }
-div.append(strong,small);li.append(img,div);return li;}
+div.append(strong,small);li.append(img,div);
+if(editable&&typeof detail==='object')li.append(historyRemove(detail,false,lootPage));
+return li;}
 let lootPage=1;
 function renderLootPages(page,count){
   const nav=$('lootPages');
@@ -441,7 +451,7 @@ $('drawHistory').hidden=history;renderLootPages(1,0);lootHistoryMode=history;con
 lootPage=page;
 if(history){
   const count=Math.ceil(d.total/d.pageSize);
-  if(page>1&&!rows.length)return loadLoot(true,1,scroll);
+  if(page>1&&!rows.length)return loadLoot(true,Math.max(1,count),scroll);
   const first=(page-1)*d.pageSize+1;
   $('lootStatus').textContent=count>1?'Выдачи '+first+'–'+(first+rows.length-1)+' из '+d.total:d.total?'Выдач: '+d.total:'Пока пусто';
   renderLootPages(page,count);
@@ -535,6 +545,31 @@ function drawView(title){
 $('closeDraw').onclick=()=>$('drawDialog').close();
 $('drawDialog').addEventListener('close',()=>{if(!$('drawDialog').open){drawToken++;$('drawBody').replaceChildren();refreshClaimCounts();}});
 $('drawHistory').onclick=()=>openDrawHistory(1);
+function historyRemove(row,draw,page){
+  const title=lootCatalog[row.item_key].name,stamp=draw?row.drawn_at:row.issued_at;
+  const label=draw?'Удалить розыгрыш из истории':'Удалить выдачу из истории';
+  const b=lootButton('',async()=>{
+    if(portalRole!=='admin'||b.disabled)return;
+    const note=draw?'Повторный розыгрыш останется недоступен.':'Предмет не вернётся в хранилище. История рулетки сохранится.';
+    const player=draw?'Победитель: '+row.names[row.winner]:'Получатель: '+row.recipient;
+    if(!confirm([label+'?',title,player,drawDate(stamp),'',note,'Отменить удаление нельзя.'].join('\n')))return;
+    const token=drawToken,req=lootRequest;
+    b.disabled=true;
+    try{
+      const data=await rosterApi(draw?{action:'draw_delete',id:row.loot_id,stamp}:{action:'issue_delete',id:row.id,stamp,recipient:row.recipient});
+      if(!data.ok)throw Error();
+      if(draw){
+        if(token===drawToken&&$('drawDialog').open)await openDrawHistory(page);
+      }else if(req===lootRequest&&lootHistoryMode)await loadLoot(true,page);
+    }catch{
+      b.disabled=false;
+      if(b.isConnected)alert('Не удалось удалить запись. Обнови историю и проверь данные.');
+    }
+  });
+  b.className='historyRemove';b.title=label;b.setAttribute('aria-label',label+' · '+title+' · '+drawDate(stamp));
+  b.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>';
+  return b;
+}
 async function openDrawHistory(page){
   const token=drawView('История рулетки'),root=$('drawBody');
   root.textContent='Загрузка…';
@@ -542,13 +577,22 @@ async function openDrawHistory(page){
     const data=await rosterApi({action:'draw_history',page});
     if(token!==drawToken)return;
     root.textContent=data.rows.length?'':'Розыгрышей пока нет.';
-    for(const row of data.rows)root.append(drawItem(row,()=>showDraw(row,page)));
     const pages=Math.ceil(data.total/data.pageSize);
+    if(page>1&&!data.rows.length)return openDrawHistory(Math.max(1,pages));
+    for(const row of data.rows){
+      const entry=drawEl('div','drawEntry');
+      entry.append(drawItem(row,()=>showDraw(row,page)));
+      if(portalRole==='admin'&&data.role==='admin')entry.append(historyRemove(row,true,page));
+      root.append(entry);
+    }
     if(pages>1){
       const nav=drawEl('div','drawNav');
-      if(page>1)nav.append(lootButton('Назад',()=>openDrawHistory(page-1)));
-      nav.append(drawEl('span','',page+' / '+pages));
-      if(page<pages)nav.append(lootButton('Далее',()=>openDrawHistory(page+1)));
+      for(let i=1;i<=pages;i++){
+        const b=lootButton(String(i),()=>openDrawHistory(i));
+        b.setAttribute('aria-label','Страница '+i);
+        if(i===page){b.setAttribute('aria-current','page');b.disabled=true;}
+        nav.append(b);
+      }
       root.append(nav);
     }
   }catch{if(token===drawToken)root.textContent='Не удалось загрузить историю. Открой её ещё раз.';}
@@ -661,7 +705,11 @@ function enableLootClaims(li,r,admin){
           list.append(entry);
         }
         panel.append(heading,list);
-        if(row.draw){
+        if(row.drawn&&!row.draw){
+          heading.textContent='Розыгрыш завершён. Запись удалена из истории.';
+          panel.append(heading);
+          if(admin)panel.append(lootButton('Выдать',()=>pickRecipient(r,false)));
+        }else if(row.draw){
           heading.textContent='Розыгрыш завершён';
           list.replaceChildren(...row.draw.names.map((name,i)=>drawEl('li','',name+(i===row.draw.winner?' · Победитель':''))));
           panel.append(lootButton('Итоги',()=>{dialog.close();showDraw(row.draw);}));
