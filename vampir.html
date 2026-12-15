@@ -974,8 +974,9 @@ $('importFilter').oninput=()=>{
   for(const x of importChecks)x.row.hidden=!x.nickname.toLowerCase().includes(q);
 };
 $('importClear').onclick=()=>{for(const x of importChecks)x.box.checked=false;importCount();};
-function captureColumn(gray,w,h,defense=false){
-  const px=n=>Math.round(n*w),start=px(defense ? .301 : .225),end=px(defense ? .72 : .575);
+function captureColumn(gray,w,h,layout='capture'){
+  const px=n=>Math.round(n*w);
+  const [start,end]=({capture:[.225,.575],defense:[.301,.72],wave:[.0615,.214]})[layout].map(px);
   const runs=[];
   for(let y=0;y<h;y++){
     let left=end,right=start;
@@ -997,7 +998,13 @@ function captureColumn(gray,w,h,defense=false){
   for(const row of runs){
     const height=row.bottom-row.top+1,center=(row.left+row.right)/2;
     if(height<px(.007)||height>px(.041))continue;
-    if(defense){
+    if(layout==='wave'){
+      // Wave damage table: only the name between class and first damage column.
+      if(row.left>px(.082)||row.right>=end-1||!span(.018,.054,row))continue;
+      if(span(.25,.36,row)&&span(.455,.53,row)&&span(.635,.735,row))rows.push({...row,minX:Math.max(start,row.left-px(.002))});
+      continue;
+    }
+    if(layout==='defense'){
       // Contribution ranking: names start immediately after the class badge.
       // Use rank and points for alignment only, never send them to OCR.
       if(row.left>px(.345)||row.right>=end-1||!span(.225,.295,row))continue;
@@ -1022,7 +1029,7 @@ function captureStrip(gray,w,h,rows){
     const ox=Math.floor((width-r.left-r.right)/2);
     const oy=i*stride+Math.floor((stride-r.top-r.bottom)/2);
     for(let y=Math.max(0,r.top-pad);y<=Math.min(h-1,r.bottom+pad);y++)
-      for(let x=Math.max(0,r.left-pad);x<=Math.min(w-1,r.right+pad);x++)
+      for(let x=Math.max(r.minX||0,r.left-pad);x<=Math.min(w-1,r.right+pad);x++)
         bytes[(oy+y)*width+ox+x]=(190-gray[y*w+x])*2.25;
   });
   return {bytes,width,height,stride};
@@ -1034,8 +1041,8 @@ async function readScoreboard(file,names){
   ctx.drawImage(bitmap,0,0);bitmap.close();
   const data=ctx.getImageData(0,0,w,h).data,gray=new Uint8ClampedArray(w*h);
   for(let i=0;i<gray.length;i++)gray[i]=.299*data[4*i]+.587*data[4*i+1]+.114*data[4*i+2];
-  const defense=captureColumn(gray,w,h,true),capture=captureColumn(gray,w,h);
-  const rows=defense.length>capture.length?defense:capture;
+  const rows=['capture','defense','wave'].map(layout=>captureColumn(gray,w,h,layout))
+    .sort((a,b)=>b.length-a.length)[0];
   if(!rows.length)return null;
   const {bytes,width,height}=captureStrip(gray,w,h,rows);
   c.width=width;c.height=height;
@@ -1045,7 +1052,7 @@ async function readScoreboard(file,names){
   }
   ctx.putImageData(strip,0,0);
   const zoom=document.createElement('canvas');
-  const scale=Math.min(5,Math.max(1,Math.round(3500/w)));
+  const scale=Math.min(5,Math.max(1,Math.round((rows[0].minX ? 4800 : 3500)/w)));
   zoom.width=width*scale;zoom.height=height*scale;
   const out=zoom.getContext('2d');out.imageSmoothingQuality='high';out.drawImage(c,0,0,zoom.width,zoom.height);
   const passes=[];
@@ -1068,6 +1075,8 @@ function scoreboardKey(value){
     .replace(/и/g,'u').replace(/я/g,'r');
 }
 function scoreHint(word,names){
+  // Mixed-script stylized nickname. Suggest only, require manual review.
+  if(/^(?:YY?NAIM|YNBIM)$/i.test(word)&&names.includes('ツN么iX'))return 'ツN么iX';
   const k=scoreboardKey(word);
   if(!k||k.length>32)return null;
   const ranked=names.map(n=>[n,classDist(k,scoreboardKey(n))]).sort((a,b)=>a[1]-b[1]);
@@ -1142,12 +1151,19 @@ async function saveImport(){
   importBusy=true;$('raidPanel').inert=$('importSource').inert=$('importReview').inert=$('importSettings').inert=true;
   for(const k of ['rosterMode','rosterSend','rosterSave','rosterFile'])$(k).disabled=true;
   try{
-    const changes=selected.map(({nickname})=>({nickname,day,activity,present:true}));
-    const d=await rosterApi({action:'attendance_save',monday:attMonday(day),changes});
-    if(!d.ok)throw Error();
+    const monday=attMonday(day),cell=(new Date(day).getUTCDay()+6)%7+':'+activity;
+    const week=await rosterApi({action:'attendance_week',monday});
+    if(session.user.id!==activeSession?.user.id)return;
+    const marked=new Set(week.rows.filter(r=>!r.former&&r.cells.includes(cell)).map(r=>r.nickname));
+    const unique=new Set(selected.map(r=>r.nickname));
+    const changes=[...unique].filter(n=>!marked.has(n)).map(nickname=>({nickname,day,activity,present:true}));
+    if(changes.length){
+      const d=await rosterApi({action:'attendance_save',monday,changes});
+      if(!d.ok)throw Error();
+    }
     if(session.user.id!==activeSession?.user.id)return;
     clearReview();if(!textMode())resetShots();$('importEvent').value='';
-    msg.textContent=event+' · отмечено участников: '+changes.length+'.';
+    msg.textContent=event+' · добавлено отметок: '+changes.length+'. Уже отмечено: '+(unique.size-changes.length)+'.';
     if(!$('activitiesView').hidden&&!attPending.size)await attLoad(attWeek);
   }catch{msg.textContent='Не удалось подтвердить сохранение. Проверь состав и повтори отправку.';}
   finally{
