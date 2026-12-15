@@ -777,6 +777,11 @@ function enableLootClaims(li,r,admin){
       }finally{claimRevision++;pending=false;panel.inert=false;}
     }
     if(names||r.drawn){await request();return;}
+    if(admin&&!ownLinked){
+      panel.append(lootButton('Выдать',()=>pickRecipient(r,false)));
+      status.textContent='Чтобы претендовать на лут, привяжи персонажа в профиле.';
+      return;
+    }
     const choice=lootButton(r.mine?'Отказаться':'Хочу',()=>request(!r.mine));
     panel.append(choice);
     if(admin)panel.append(lootButton('Выдать',()=>pickRecipient(r,false)));
@@ -1538,9 +1543,9 @@ if(error?.context?.status===403){
 }
 if(error)throw error;return data;}
 
-let canEnter=false,joinNew=false,joinNames=new Set(),joinFree=[],needsGear=false;
+let canEnter=false,ownLinked=false,joinNew=false,joinNames=new Set(),joinFree=[],needsGear=false;
 function setAccess(approved,role){
-  const was=canEnter;
+  const was=canEnter,roleChanged=portalRole!==role;
   canEnter=!!approved;
   portalRole=canEnter?role:null;
   for(const id of ['navRoster','navLoot','navActivities'])$(id).hidden=!canEnter;
@@ -1554,7 +1559,7 @@ function setAccess(approved,role){
       for(const id of ['rosterRows','lootRows','linkRequests','members','drawBody','lootDialogBody'])$(id).replaceChildren();
       $('admin').hidden=true;
     }
-  }else if(!was){
+  }else if(!was||roleChanged){
     warmSections();
     if(role==='admin')checkRequestDot();
   }
@@ -1572,7 +1577,8 @@ function joinMode(fresh){
   $('joinError').textContent='';
 }
 function openJoin(){
-  if(canEnter||!activeSession||currentTarget!==selfId)return;
+  if(ownLinked||ownBlocked||!activeSession||currentTarget!==selfId)return;
+  $('joinIntro').textContent=canEnter?'Привяжи персонажа для участия в розыгрышах лута.':'После подтверждения администратора откроются все разделы клана.';
   $('gearSlot').append($('gearHint'));
   joinMode(joinNew);
   if(!$('joinDialog').open)$('joinDialog').showModal();
@@ -1598,7 +1604,8 @@ function renderLink(d,own){
   $('linkBox').hidden=!own;
   if(!own){$('gearHint').hidden=true;return;}
   const linked=d.approved===true,pending=d.link?.status==='pending';
-  setAccess(linked,d.role);
+  ownLinked=linked;ownBlocked=!!d.blocked;
+  setAccess(!ownBlocked&&(linked||(d.role==='admin'&&d.can_enter===true)),d.role);
   if(d.blocked){
     $('joinDialog').close();$('startJoin').hidden=$('checkJoin').hidden=$('gearHint').hidden=true;
     $('linkStatus').textContent='Доступ ограничен администратором.';
@@ -1607,7 +1614,7 @@ function renderLink(d,own){
   $('startJoin').hidden=linked;
   $('checkJoin').hidden=!pending||linked;
   $('startJoin').textContent=pending?'Изменить заявку':'Выбрать персонажа';
-  $('linkStatus').textContent=linked?'Привязан: '+d.link.nickname:pending?'Заявка на '+d.link.requested_nickname+' ожидает подтверждения администратора.':d.link?.status==='rejected'?'Заявка отклонена. Подай повторно.':'До подтверждения доступен только профиль.';
+  $('linkStatus').textContent=linked?'Привязан: '+d.link.nickname:pending?'Заявка на '+d.link.requested_nickname+' ожидает подтверждения администратора.':d.link?.status==='rejected'?'Заявка отклонена. Подай повторно.':canEnter?'Права администратора получены через Discord. Можно привязать персонажа.':'До подтверждения доступен только профиль.';
   joinFree=(d.roster||[]).slice().sort((a,b)=>a.localeCompare(b,'ru'));
   joinNames=new Set((d.knownNames||joinFree).map(joinKey));
   const select=$('joinSelect'),old=select.value;
@@ -1623,10 +1630,10 @@ function renderLink(d,own){
     $('joinClass').value=d.link?.requested_class||'';
   }
   $('gearHint').hidden=!needsGear||!(joinNew||d.link?.requested_power);
-  if(!linked&&!pending&&!d.skipJoin)openJoin();
+  if(!canEnter&&!pending&&!d.skipJoin)openJoin();
 }
 $('requestLink').onclick=async()=>{
-  if(canEnter||$('requestLink').disabled)return;
+  if(ownLinked||ownBlocked||$('requestLink').disabled)return;
   const nickname=$(joinNew?'linkNick':'joinSelect').value.trim(),msg=$('joinError');
   if(!nickname||/[\s;\\]/u.test(nickname)){
     msg.textContent=joinNew?'Введи игровой ник без пробелов.':'Выбери ник из списка или нажми «Внести себя».';
@@ -1871,7 +1878,7 @@ async function openDossier(target){
 }
 $('view').onclick=()=>openDossier($('members').value);
 $('navProfile').onclick=$('own').onclick=()=>openDossier();
-$('equipment').onclick=async()=>{try{await load(currentTarget);$('large').src=$('equipment').src;$('zoom').showModal();}catch{status.textContent='Не удалось открыть изображение.';}};$('closeZoom').onclick=()=>$('zoom').close();let generation=0;function show(session){auditEpoch++;$('auditDialog').close();$('auditRows').replaceChildren();$('auditMini').textContent='Открыть журнал';$('joinDialog').close();joinNew=false;needsGear=false;
+$('equipment').onclick=async()=>{try{await load(currentTarget);$('large').src=$('equipment').src;$('zoom').showModal();}catch{status.textContent='Не удалось открыть изображение.';}};$('closeZoom').onclick=()=>$('zoom').close();let generation=0;function show(session){ownLinked=false;ownBlocked=false;auditEpoch++;$('auditDialog').close();$('auditRows').replaceChildren();$('auditMini').textContent='Открыть журнал';$('joinDialog').close();joinNew=false;needsGear=false;
 for(const field of ['linkNick','joinPower','joinClass','joinSelect'])$(field).value='';
 setAccess(false,null);dropSections();invalidateRosterOcrCache();rosterViewSeq++;lootRequest++;$('lootRows').replaceChildren();badgeSeq++;requestSeq++;badgeBusy=false;lastBadge=null;setRequestDot(false);$('linkRequests').replaceChildren();profileRequest++;$('admin').hidden=true;$('members').replaceChildren();$('view').disabled=$('own').disabled=false;attReset();resetShots();raidRevision++;$('raidText').value='';$('raidParse').disabled=true;clearReview();const n=++generation;activeSession=session;if($('archiveDialog').open)$('archiveDialog').close();$('archiveContent').replaceChildren();growthRequest++;growthRows=[];growthHistory=[];growthSelected.clear();$('growthList').replaceChildren();$('growthSvg').replaceChildren();$('growthLegend').replaceChildren();if($('rosterCard').open)$('rosterCard').close();$('cardEquipment').removeAttribute('src');$('cardAvatar').removeAttribute('src');portalRole=null;drawToken++;$('drawDialog').close();$('lootDialog').close();rosterFile=null;rosterData=[];$('rosterRows').replaceChildren();$('rosterEdit').value='';$('rosterEdit').hidden=true;$('rosterSave').hidden=true;$('rosterSend').disabled=true;$('navAdmin').hidden=true;section('profile');if(rosterUrl){URL.revokeObjectURL(rosterUrl);rosterUrl=null;}$('rosterPreview').hidden=true;$('rosterPreview').removeAttribute('src');$('rosterFile').value='';$('profile').hidden=true;login.hidden=!!session;logout.hidden=!session;login.disabled=false;if(!session){status.textContent='Войдите через Discord для доступа к порталу клана.';return;}status.textContent='Проверяем роль в клане ACES…';setTimeout(async()=>{try{const {data,error}=await supabase.functions.invoke('check-clan-role',{body:{},headers:{Authorization:'Bearer '+session.access_token}});if(n!==generation)return;if(error)throw error;const role=data?.role;if(role==='admin'||role==='member'){status.textContent=data.blocked?'Доступ ограничен администратором.':'Добро пожаловать, '+(data.name||'игрок')+'! Ваша роль: '+(role==='admin'?'Администратор клана':'Мембер клана')+'.';const profileData=await api({});if(n===generation)render(profileData);}else if(role==='guest'){status.textContent='Вход выполнен, но доступ закрыт: необходима роль клана ACES.';}else{throw new Error('unknown role');}}catch{if(n===generation)status.textContent='Не удалось проверить роль Discord. Доступ закрыт. Обновите страницу и попробуйте снова.';}},0);}login.onclick=async()=>{login.disabled=true;try{const {error}=await supabase.auth.signInWithOAuth({provider:'discord',options:{redirectTo:new URL('vampir.html',location.href).href.split('?')[0].split('#')[0]}});if(error)throw error}catch(e){status.textContent='Не удалось начать вход: '+e.message;login.disabled=false}};logout.onclick=async()=>{if(attPending.size){section('activities');await attFlush();if(attPending.size)return;}const {error}=await supabase.auth.signOut();if(error)status.textContent=error.message};let lastAccess=Date.now(),checkingAccess=false;
 async function reviewAccess(){
@@ -1886,8 +1893,8 @@ async function reviewAccess(){
       for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();
       status.textContent='Для входа нужна роль клана в Discord.';return;
     }
-    if(canEnter!==!!data.approved||(canEnter&&portalRole!==data.role)||$('profile').hidden||!!data.blocked!==ownBlocked){
-      if(!data.approved||portalRole!==data.role)setAccess(false,null);
+    if(canEnter!==!!data.can_enter||ownLinked!==!!data.approved||(canEnter&&portalRole!==data.role)||$('profile').hidden||!!data.blocked!==ownBlocked){
+      if(!data.can_enter||portalRole!==data.role)setAccess(false,null);
       await openDossier();
     }
   }finally{checkingAccess=false;}
