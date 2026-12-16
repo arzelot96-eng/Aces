@@ -1495,7 +1495,36 @@ function bmWordRows(words,roster){
   }
   return rows;
 }
+// Only reconcile shortened readings across separate passes of this screenshot.
+function bmResolveFragments(passes){
+  const all=passes.flat();
+  return passes.map(batch=>batch.map(item=>{
+    if(item.rank!==1)return item;
+    const fragment=classNorm(item.name);
+    if(!fragment)return item;
+    const candidates=new Map();
+    for(const other of all){
+      if(other.rank<3||other.power!==item.power)continue;
+      const full=classNorm(other.name);
+      if(full.length<=fragment.length||full.length<3)continue;
+      if(fragment.length===1&&full.length!==3)continue;
+      if(!full.includes(fragment)&&classDist(fragment,full)!==1)continue;
+      candidates.set(nickKey(other.name),other);
+    }
+    if(candidates.size!==1)return item;
+    const [target]=candidates.values();
+    const isTarget=r=>nickKey(r.name)===nickKey(target.name);
+    const isFragment=r=>nickKey(r.name)===nickKey(item.name);
+    // Two rows seen together, or at different heights, can be separate players.
+    if(all.some(r=>isTarget(r)&&r.power!==item.power))return item;
+    if(passes.some(p=>p.some(isTarget)&&p.some(isFragment)))return item;
+    if(all.some(r=>isFragment(r)&&all.some(t=>isTarget(t)&&
+      Math.abs(r.y-t.y)>Math.max(r.h,t.h))))return item;
+    return {...item,name:target.name,rank:2};
+  }));
+}
 function bmCombine(passes,roster){
+  passes=bmResolveFragments(passes);
   const groups=new Map(),warnings=[],rows=[];
   for(const [pass,batch] of passes.entries())for(const item of batch){
     const key=nickKey(item.name);
