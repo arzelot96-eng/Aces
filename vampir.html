@@ -1964,6 +1964,11 @@ $('importDay').onchange=importEvents;
 function matchActivity(text,roster,raidNames=null,suggestions=null){
   const fold=s=>s.normalize('NFC').toLowerCase();
   const names=[...new Set(roster)],exact=new Set(),maybe=new Map(suggestions);
+  const auto=new Set(raidNames?[]:maybe.keys());
+  const suggest=(nick,word,unique=true)=>{
+    maybe.set(nick,word);
+    if(!raidNames&&unique)auto.add(nick);
+  };
   const source=text.normalize('NFC').replace(/[\u200B\uFEFF]/gu,'');
   const words=raidNames||new Set();
   if(!raidNames)for(const field of source.split(/[\s,;|()[\]{}<>«»"“”]+/u)){
@@ -1981,14 +1986,18 @@ function matchActivity(text,roster,raidNames=null,suggestions=null){
     const v=classNorm(word);
     if(!v||/^\d+$/.test(v))continue;
     const same=indexed.filter(([,low])=>low===fold(word));
-    if(same.length===1){maybe.set(same[0][0],word);continue;}
+    if(same.length===1){suggest(same[0][0],word);continue;}
     const matches=indexed.filter(([,_,k])=>k===v||(!raidNames&&k.replace(/[il1]/g,'i')===v.replace(/[il1]/g,'i')));
-    if(matches.length){for(const [n] of matches)maybe.set(n,word);continue;}
+    if(matches.length){for(const [n] of matches)suggest(n,word,matches.length===1);continue;}
+    if(!raidNames&&words.size<=1500){
+      const known=activityAlias(word,names);
+      if(known){suggest(known,word);continue;}
+    }
     if(v.length<5||v.length>32||words.size>1500)continue;
     const best=classMatch(word,names.map(n=>[n,n]));
-    if(best&&!maybe.has(best))maybe.set(best,word);
+    if(best&&!maybe.has(best))suggest(best,word,classDist(v,classNorm(best))===1);
   }
-  return names.map(n=>({nickname:n,hit:exact.has(n),hint:maybe.get(n)||''})).sort((a,b)=>
+  return names.map(n=>({nickname:n,hit:exact.has(n)||auto.has(n),hint:exact.has(n)?'':maybe.get(n)||''})).sort((a,b)=>
     Number(b.hit)-Number(a.hit)||Number(!!b.hint)-Number(!!a.hint)||a.nickname.localeCompare(b.nickname,'ru'));
 }
 function importCount(){
@@ -2001,7 +2010,7 @@ function drawImport(raw,names,raidNames=null,suggestions=null){
   for(const {nickname,hit,hint} of matchActivity(raw,names,raidNames,suggestions)){
     const row=document.createElement('label'),box=document.createElement('input'),note=document.createElement('span');
     box.type='checkbox';box.checked=hit;box.onchange=importCount;
-    note.textContent=hit?'Совпадение':hint?'Проверь · '+hint:'';
+    note.textContent=hit?(hint?'Распознано · '+hint:'Совпадение'):hint?'Проверь · '+hint:'';
     row.append(box,nickname,note);$('importNames').append(row);
     importChecks.push({box,row,nickname});
   }
@@ -2108,14 +2117,24 @@ async function readScoreboard(file,names){
   return resolveScoreRows(passes,rows.length,names);
 }
 function scoreboardKey(value){
-  // Only rank review suggestions. A visual approximation never checks a box.
+  // Normalize common OCR substitutions in cropped nickname columns.
   return classNorm(value.replace(/\?/g,'7')).replace(/[il1]/g,'i').replace(/[пn]/g,'n')
     .replace(/[лд]/g,'a').replace(/ч/g,'u').replace(/з/g,'3')
     .replace(/и/g,'u').replace(/я/g,'r');
 }
+function activityAlias(word,names){
+  const value=nickKey(word);
+  const target=/^(?:yy?naim|ynbim|yanzim|yynbin)$/iu.test(value)?'ツN么iX':
+    /^(?:f|a|[{])\\?pakc$/i.test(value)?'Дракс':
+    /^j2x$/i.test(value)?'JZX':powerOcrAliases.get(value);
+  return target&&names.includes(target)?target:null;
+}
 function scoreHint(word,names){
-  // Mixed-script stylized nickname. Suggest only, require manual review.
-  if(/^(?:YY?NAIM|YNBIM)$/i.test(word)&&names.includes('ツN么iX'))return 'ツN么iX';
+  const same=names.filter(n=>nickKey(n)===nickKey(word));
+  if(same.length)return same.length===1?same[0]:null;
+  const alias=activityAlias(word,names);
+  if(alias)return alias;
+  if(!/\p{L}/u.test(word))return null;
   const k=scoreboardKey(word);
   if(!k||k.length>32)return null;
   const ranked=names.map(n=>[n,classDist(k,scoreboardKey(n))]).sort((a,b)=>a[1]-b[1]);
@@ -2136,16 +2155,17 @@ function resolveScoreRows(passes,count,names){
     for(const word of words){
       const hint=scoreHint(word,names);if(hint)hints.add(hint);
     }
-    if(hints.size===1){const nick=[...hints][0];check.push(words.join(' / ')+' → '+nick);suggestions.push([nick,words[0]]);}
-    else check.push(words.join(' / '));
-    output.push(...words);
+    if(hints.size===1){
+      const nick=[...hints][0];
+      suggestions.push([nick,words.join(' / ')]);
+    }else check.push(words.join(' / '));
   }
-  return {count,output,check,suggestions,missing:Math.max(0,count-candidates[0].length)};
+  return {count,output,check,suggestions,raw:passes.filter(Boolean).join('\n'),missing:Math.max(0,count-candidates[0].length)};
 }
 async function readActivity(file,session){
   const msg=$('rosterChat'),files=activityShots.length?[...activityShots]:[file];
   const names=(await rosterApi({action:'list'})).rows.map(r=>r.nickname);
-  const words=new Set(),review=new Set(),suggestions=new Map();
+  const words=new Set(),review=new Set(),suggestions=new Map(),details=[];
   let total=0,missed=0,failed=0,boards=0;
   for(const [index,shot] of files.entries()){
     if(file!==rosterFile||session?.user.id!==activeSession?.user.id)return;
@@ -2153,7 +2173,7 @@ async function readActivity(file,session){
     try{
       const board=await readScoreboard(shot,names);
       if(board){
-        boards++;total+=board.count;missed+=board.missing;
+        details.push(board.raw);boards++;total+=board.count;missed+=board.missing;
         for(const [nick,word] of board.suggestions)suggestions.set(nick,word);
         board.output.forEach(n=>words.add(n));board.check.forEach(v=>review.add(v));
         continue;
@@ -2167,11 +2187,12 @@ async function readActivity(file,session){
         raw=(await worker.recognize(shot)).data.text||'';
       }
       if(!raw.trim())failed++;
-      else words.add(raw);
+      else {words.add(raw);details.push(raw);}
     }catch{failed++;}
   }
   if(file!==rosterFile||session?.user.id!==activeSession?.user.id)return;
   drawImport([...words].join('\n'),names,null,suggestions);
+  $('importRaw').textContent=details.filter(Boolean).join('\n\n')||'Текст не найден.';
   const hits=importChecks.filter(x=>x.box.checked).length;
   msg.textContent='Скриншотов: '+files.length+'. '+(boards?'Строк с никами: '+total+'. ':'')+
     'Отмечено без повторов: '+hits+'. '+(failed?'Не удалось разобрать скриншотов: '+failed+'. ':'')+
