@@ -1369,11 +1369,13 @@ let rosterWorkerPromise;
 function getRosterWorker(){return rosterWorkerPromise||(rosterWorkerPromise=import('https://esm.sh/tesseract.js@5.1.1').then(m=>m.createWorker('rus+eng')).catch(e=>{rosterWorkerPromise=null;throw e;}));}
 const powerOcrAliases=new Map([
   ['mouanka','Мочалка'],
+  ['moyanka','Мочалка'],
   ['xo3amh','Хозяин'],
   ['pentunua','Рептилия']
 ]);
 function powerNickname(value,roster){
   const key=value.normalize('NFKC').toLowerCase();
+  if(/^deebee[il1]{2}$/.test(key)&&!roster?.some(r=>nickKey(r.nickname)===key))return 'DeeBeeII';
   const target=powerOcrAliases.get(key);
   if(target&&roster){
     const matches=roster.filter(r=>r.nickname.normalize('NFKC').toLowerCase()===target.toLowerCase());
@@ -1443,7 +1445,7 @@ function bmIdentity(text,roster){
   if(hits.length===1&&alias.length>=4)return {name:hits[0].nickname,rank:2};
   const fuzzy=classMatch(alias,roster.map(r=>[r.nickname,r.nickname]));
   if(fuzzy)return {name:fuzzy,rank:2};
-  return {name:token,rank:1};
+  return {name:alias,rank:1};
 }
 function bmName(line,roster){
   const parts=line.trim().split(/\s+/).map(n=>bmIdentity(n,roster)).filter(Boolean);
@@ -1541,7 +1543,7 @@ function bmCombine(passes,roster){
     const danger=old>0&&(Number(value)>old*1.5||Number(value)<old*.5);
     if(votes.length>1)warnings.push(g.name+' · варианты БМ '+votes.map(v=>v[0]).join(' / '));
     if(danger)warnings.push(g.name+' · было '+old+', распознано '+value);
-    if(g.rank===1)warnings.push('Проверь новый ник · '+g.name);
+    if(g.rank===1)warnings.push('Новый участник · '+g.name+' · будет добавлен при сохранении, проверь написание');
     if(g.rank===2)warnings.push('Похожий ник · '+g.name);
     if(sources.size===1&&!danger&&!tie)warnings.push('Один проход · '+g.name);
     rows.push(g.name+';'+(tie||danger?'':value));
@@ -1634,14 +1636,31 @@ async function bmTable(boxes,gray,width,worker,roster,passes){
     const num=await cell(box.power),power=bmNumber(num);
     const match=bmCellName(names[i],roster);
     raw.push(names[i]+' · '+num);
-    if(!power||!match||match.rank===1)return null;
+    if(!power)return null;
+    if(!match){
+      // Keep the physical row even if the name needs manual entry.
+      warnings.push('Строка '+(i+1)+' · впиши ник перед «;» для БМ '+power);
+      out.push({name:'',rank:0,power});
+      continue;
+    }
     if(match.rank===2)warnings.push('Проверь чтение «'+names[i]+'» → '+match.name);
     out.push({...match,power});
   }
-  const known=new Set(out.map(row=>nickKey(row.name)));
-  if(known.size!==boxes.length)return null;
-  const merged=bmCombine([out,...passes.map(pass=>pass.filter(r=>known.has(nickKey(r.name))&&r.rank>=3))],roster);
-  return {...merged,warnings:[...warnings,...merged.warnings],raw:raw.join('\n')};
+  const rows=[],used=new Set(),newNames=[];
+  for(const [i,row] of out.entries()){
+    const key=nickKey(row.name);
+    if(!key||used.has(key)){
+      if(key)warnings.push('Строка '+(i+1)+' · повтор '+row.name+'. Проверь ник для БМ '+row.power);
+      rows.push(';'+row.power);
+      continue;
+    }
+    used.add(key);
+    if(row.rank===1)newNames.push(row.name);
+    const votes=passes.map(pass=>pass.filter(r=>nickKey(r.name)===key));
+    const merged=bmCombine([[row],...votes],roster);
+    rows.push(merged.rows[0]);warnings.push(...merged.warnings);
+  }
+  return {rows,warnings,newNames,raw:raw.join('\n')};
 }
 
 async function bmRead(canvas,enhanced,raw,read,roster){
@@ -1678,6 +1697,10 @@ async function bmRead(canvas,enhanced,raw,read,roster){
     }finally{await w.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:''});}
   }catch(e){console.warn('BM second engine',e);}
   const merged=bmCombine(passes,roster);
+  if(boxes.length>merged.rows.length){
+    merged.warnings.unshift('Найдено строк в таблице · '+boxes.length+'. Распознано · '+merged.rows.length+'. Допиши пропущенные строки или удали пустые.');
+    while(merged.rows.length<boxes.length)merged.rows.push(';');
+  }
   return {...merged,raw:[raw,second,ru].filter(Boolean).join('\n\n')};
 }
 
@@ -1722,7 +1745,7 @@ async function bmBatch(session){
     let item;
     try{
       const data=await localRosterOCR(file,false,roster,prefix);
-      item={text:data.rows.join('\n'),raw:data.raw,warnings:data.warnings,failed:!data.rows.length};
+      item={text:data.rows.join('\n'),newNames:data.newNames||[],raw:data.raw,warnings:data.warnings,failed:!data.rows.length};
       if(item.failed)item.warnings.push('Строк не найдено. Проверь скриншот или введи данные вручную.');
     }catch{item={text:'',warnings:['Не удалось прочитать скриншот. Попробуй снова или введи данные вручную.'],failed:true};}
     if(!current())return;
@@ -1774,7 +1797,7 @@ async function saveBm(){
     if(!current())return;
     const {groups,repeats}=bmPlan(files,roster);
     for(const group of groups){
-      for(const nick of group.confirm_new)if(!confirm('Добавить нового участника '+nick+'?'))throw Error('Добавление отменено');
+      for(const nick of group.confirm_new)if(!bmReviews.get(group.file).newNames?.includes(nick)&&!confirm('Добавить нового участника '+nick+'?'))throw Error('Добавление отменено');
       for(const row of group.confirm_power)if(!confirm('Проверь БМ '+row.nickname+' · '+roster.find(r=>r.nickname===row.nickname).combat_power+' → '+row.combat_power+'. Подтвердить?'))throw Error('Исправь БМ '+row.nickname);
     }
     for(const [i,{file,rows,confirm_new,confirm_power}] of groups.entries()){
