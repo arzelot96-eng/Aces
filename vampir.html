@@ -1519,13 +1519,120 @@ function bmCombine(passes,roster){
   }
   return {rows,warnings};
 }
+function bmLayout(w,h,gray){
+  // Find horizontal runs of digit-sized components, then require a regular column.
+  const bits=new Uint8Array(w*h),queue=new Int32Array(Math.min(w*h,65536)),glyphs=[];
+  for(let i=0;i<bits.length;i++)bits[i]=gray[i]>=115;
+  for(let start=0;start<bits.length;start++){
+    if(!bits[start])continue;
+    let left=w,right=0,top=h,bottom=0,n=1;
+    queue[0]=start;bits[start]=0;
+    for(let i=0;i<n;i++){
+      const p=queue[i],x=p%w,y=Math.floor(p/w);
+      left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
+      for(const q of [p-1,p+1,p-w,p+w,p-w-1,p-w+1,p+w-1,p+w+1]){
+        if(bits[q]&&n<queue.length){bits[q]=0;queue[n++]=q;}
+      }
+    }
+    const a=bottom-top+1,b=right-left+1;
+    if(a>=8&&a<h*.09&&b>.18*a&&b<.87*a&&n>.10*a*a)glyphs.push({x:(left+right)/2,y:(top+bottom)/2,a});
+  }
+  if(glyphs.length>1500)return [];
+  const numbers=[];
+  glyphs.sort((a,b)=>a.x-b.x);
+  for(const g of glyphs){
+    if(g.x<w*.4)continue;
+    const run=glyphs.filter(k=>Math.abs(k.y-g.y)<g.a*.18&&Math.abs(k.a-g.a)<g.a*.22&&k.x>=g.x&&k.x<g.x+g.a*5);
+    if(run.length!==6||run.some((k,i)=>i&&(k.x-run[i-1].x<.42*g.a||k.x-run[i-1].x>1.36*g.a)))continue;
+    numbers.push({x:(g.x+run[5].x)/2,y:g.y,a:g.a});
+  }
+  let best=[];
+  for(const r of numbers){
+    const column=numbers.filter(t=>Math.abs(t.x-r.x)<.45*r.a&&Math.abs(t.a-r.a)<.25*r.a).sort((a,b)=>a.y-b.y);
+    if(column.length>best.length)best=column;
+  }
+  if(best.length<2)return [];
+  const gaps=best.slice(1).map((r,i)=>r.y-best[i].y);
+  const a=best.reduce((s,r)=>s+r.a,0)/best.length;
+  const step=Math.min(...gaps);
+  if(step<a*5.4||step>a*7.6||gaps.some(g=>Math.abs(g/step-Math.round(g/step))>.07))return [];
+  const center=best.reduce((s,r)=>s+r.x,0)/best.length;
+  const rows=[];
+  for(let i=0;i<=Math.round((best.at(-1).y-best[0].y)/step);i++){
+    const y=Math.round(best[0].y+i*step);
+    const square=(start,end)=>[Math.round(center+start*step),y-Math.round(step*.18),Math.round((end-start)*step),Math.round(step*.36)];
+    const power=square(-.59,.59);
+    let x=Math.round(center-1.6*step),empty=0,seen=false;
+    for(;x>center-4.45*step&&x>=0;x--){
+      let lit=false;
+      for(let j=y-Math.round(step*.125);j<=y+step*.125;j++)if(gray[j*w+x]>108){lit=true;break;}
+      if(lit){seen=true;empty=0;}
+      else if(seen&&++empty>=step*.071)break;
+    }
+    const name=square((x-center)/step,-1.6);
+    if(!seen||name[0]<0||name[1]<0||power[0]+power[2]>w||power[1]+power[3]>h)return [];
+    rows.push({name,power});
+  }
+  return rows;
+}
+
+function bmCellName(value,roster){
+  const hit=bmName(value,roster);
+  if(hit?.rank>=3)return hit;
+  const key=nickKey(value);
+  const target=/^j[2a]x$/i.test(key)?'JZX':/^(?:a|[{])?\\?pakc$/i.test(key)?'Дракс':null;
+  const match=target&&roster.find(r=>nickKey(r.nickname)===nickKey(target));
+  return match?{name:match.nickname,rank:2}:hit;
+}
+async function bmTable(boxes,gray,width,worker,roster,passes){
+  const crop=document.createElement('canvas'),out=[],raw=[],warnings=[];
+  const cell=async([x,y,w,h])=>{
+    crop.width=w;crop.height=h;
+    const ctx=crop.getContext('2d'),im=ctx.createImageData(w,h);
+    for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+      const p=4*(j*w+i);
+      im.data[p]=im.data[p+1]=im.data[p+2]=255-(gray[(y+j)*width+x+i]-35)*1.8;
+      im.data[p+3]=255;
+    }
+    ctx.putImageData(im,0,0);
+    return (await worker.recognize(crop)).data.text.trim();
+  };
+  await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'',user_defined_dpi:'300'});
+  const names=[];
+  for(const box of boxes)names.push(await cell(box.name));
+  await worker.setParameters({tessedit_char_whitelist:'0123456789'});
+  for(const [i,box] of boxes.entries()){
+    const num=await cell(box.power),power=bmNumber(num);
+    const match=bmCellName(names[i],roster);
+    raw.push(names[i]+' · '+num);
+    if(!power||!match||match.rank===1)return null;
+    if(match.rank===2)warnings.push('Проверь чтение «'+names[i]+'» → '+match.name);
+    out.push({...match,power});
+  }
+  const known=new Set(out.map(row=>nickKey(row.name)));
+  if(known.size!==boxes.length)return null;
+  const merged=bmCombine([out,...passes.map(pass=>pass.filter(r=>known.has(nickKey(r.name))&&r.rank>=3))],roster);
+  return {...merged,warnings:[...warnings,...merged.warnings],raw:raw.join('\n')};
+}
+
 async function bmRead(canvas,enhanced,raw,read,roster){
+  const {width,height}=canvas;
+  const gray=new Uint8ClampedArray(width*height);
+  const pixels=canvas.getContext('2d').getImageData(0,0,width,height).data;
+  for(let i=0;i<gray.length;i++)gray[i]=.299*pixels[4*i]+.587*pixels[4*i+1]+.114*pixels[4*i+2];
+  const boxes=bmLayout(width,height,gray);
   const second=await read(enhanced).catch(()=>'');
   const passes=[bmLines(raw,roster),bmLines(second,roster)];
   let ru='';
   try{
     const w=await getRosterWorker();
     try{
+      if(boxes.length===5){
+        try{
+          const table=await bmTable(boxes,gray,width,w,roster,passes);
+          if(table)return {...table,raw:[table.raw,raw,second].filter(Boolean).join('\n\n')};
+        }catch(e){console.warn('BM table fallback',e);}
+      }
       await w.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:'',user_defined_dpi:'300'});
       const data=(await w.recognize(enhanced)).data;
       ru=data.text||'';
