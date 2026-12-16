@@ -1543,7 +1543,7 @@ function bmCombine(passes,roster){
     const danger=old>0&&(Number(value)>old*1.5||Number(value)<old*.5);
     if(votes.length>1)warnings.push(g.name+' · варианты БМ '+votes.map(v=>v[0]).join(' / '));
     if(danger)warnings.push(g.name+' · было '+old+', распознано '+value);
-    if(g.rank===1)warnings.push('Новый участник · '+g.name+' · будет добавлен при сохранении, проверь написание');
+    if(g.rank===1)warnings.push('Новый участник · '+g.name+' · проверь написание перед сохранением');
     if(g.rank===2)warnings.push('Похожий ник · '+g.name);
     if(sources.size===1&&!danger&&!tie)warnings.push('Один проход · '+g.name);
     rows.push(g.name+';'+(tie||danger?'':value));
@@ -1615,9 +1615,52 @@ function bmCellName(value,roster){
   const match=target&&roster.find(r=>nickKey(r.nickname)===nickKey(target));
   return match?{name:match.nickname,rank:2}:hit;
 }
+function bmSignature([x,y,w,h],gray,width){
+  let l=w,r=0,t=h,b=0;
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+    if(gray[(y+j)*width+x+i]<112)continue;
+    l=Math.min(l,i);r=Math.max(r,i);t=Math.min(t,j);b=Math.max(b,j);
+  }
+  const W=r-l+1,H=b-t+1;
+  if(W<8||H<8)return null;
+  let hash='';
+  for(let v=0;v<10;v++)for(let u=0;u<40;u++){
+    let sum=0;
+    for(let j=0;j<4;j++)for(let i=0;i<4;i++){
+      const X=x+l+Math.floor((u+(i+.5)/4)*W/40);
+      const Y=y+t+Math.floor((v+(j+.5)/4)*H/10);
+      sum+=Math.min(1,Math.max(0,(gray[Y*width+X]-35)/160));
+    }
+    hash+=Math.round(15*sum/16).toString(16);
+  }
+  return {ratio:W/H,hash};
+}
+// Normalized ink density in the name cell only, independent of row position and power.
+const bmSamples=[["Carnage",3.316,"04bbb300000000000000000000000000000000004e41100254103233041540014530004424002530a90000088c908c952da8c60488d408c8bd04c9c7c500000126c08b102d507b0024b72d306d0a826bc600003abcd189002c307b08cad83e105d0bdbba8c0000a904c189002c307a2e40a82e206d0b70002ba7717b79c189002c307b1ca7c819b7bd04c875014540044140330014102402532301446d002552000000000000000000000000000000007a000000000000000000000000000000000008bcb3000000"],["Rei",1.378,"4566555543310000000000000000000000027bd8bfeca88abdedb720000000000000000000001121bec72000029efc61000001345554310000013443bec72000017efd610014addca9acdc9410038de9bec9533458ded820017cec5200026bea50028ceabffedcdefe94100002bffd988899acec93027ceabec82127bec7200002cffda99999999751028de9bec720014aeea410019efb300000000000028de9bec72000039efb510038dec85333344210028ce9aca6100000159dc93000248abcccba8410027bc8"],["MarrL",3.286,"be9100008ec100000000000000000000019b2000cfd20002bfd10000000000000000000001ac2000ccd60006dcd10039aa6103a589429569519c2000babb000aaad1004657e804dd8413cd9421ac2000b97c302c59d1000001db04ea1003cb2001ac2000b92c905b29d100379aeb04e70003d710019c2000c908c3a709d105dc88eb04e70003d710019c2000c903dbc409d108e401db04e70003d700019c2000c901bfb109d207e758eb04d60003c70001ad6554b8005d7009c2019db69a03c60003c600019eeddb"],["ツN么iX",4.204,"00020000000000000000b5000000200040000140711c3007604810350007b1000001a100d30006a0b508801c507f4058005c214000000000a6000a606a02803e107ba05805c407b00001b1005b002d101800008a0077b4482c401c500001c1001b409900000003c300776a5801009a020001c10005c6d20000002c7000771b880003c21c5001c10000cf60000004c900007705e8001a6005d202c10005dea20001ae7000007701d904aeabcdea01c104ac52ad720062000000110011058754323b10205c810004bb"]];
+function bmVisualName(box,gray,width,roster){
+  const sample=bmSignature(box,gray,width);
+  if(!sample)return null;
+  const hits=[];
+  for(const [name,ratio,hash] of bmSamples){
+    if(Math.abs(sample.ratio/ratio-1)>.10)continue;
+    let delta=0;
+    for(let i=0;i<hash.length;i++)delta+=Math.abs(parseInt(hash[i],16)-parseInt(sample.hash[i],16));
+    if(delta/(15*hash.length)<.095&&roster.some(r=>r.nickname===name))hits.push(name);
+  }
+  return hits.length===1?{name:hits[0],rank:3}:null;
+}
+let bmEnglish;
+async function bmEnglishWorker(){
+  if(!bmEnglish)bmEnglish=import('https://esm.sh/tesseract.js@5.1.1').then(async m=>{
+    const worker=await m.createWorker('eng');
+    await worker.setParameters({tessedit_pageseg_mode:'7',user_defined_dpi:'300'});
+    return worker;
+  }).catch(e=>{bmEnglish=null;throw e;});
+  return bmEnglish;
+}
 async function bmTable(boxes,gray,width,worker,roster,passes){
   const crop=document.createElement('canvas'),out=[],raw=[],warnings=[];
-  const cell=async([x,y,w,h])=>{
+  const cell=async([x,y,w,h],engine=worker)=>{
     crop.width=w;crop.height=h;
     const ctx=crop.getContext('2d'),im=ctx.createImageData(w,h);
     for(let j=0;j<h;j++)for(let i=0;i<w;i++){
@@ -1626,7 +1669,7 @@ async function bmTable(boxes,gray,width,worker,roster,passes){
       im.data[p+3]=255;
     }
     ctx.putImageData(im,0,0);
-    return (await worker.recognize(crop)).data.text.trim();
+    return (await engine.recognize(crop)).data.text.trim();
   };
   await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'',user_defined_dpi:'300'});
   const names=[];
@@ -1634,8 +1677,19 @@ async function bmTable(boxes,gray,width,worker,roster,passes){
   await worker.setParameters({tessedit_char_whitelist:'0123456789'});
   for(const [i,box] of boxes.entries()){
     const num=await cell(box.power),power=bmNumber(num);
-    const match=bmCellName(names[i],roster);
-    raw.push(names[i]+' · '+num);
+    let match=bmCellName(names[i],roster),english='';
+    if(!match||match.rank<3){
+      const visual=bmVisualName(box.name,gray,width,roster);
+      if(visual)match=visual;
+      else{
+        try{
+          english=await cell(box.name,await bmEnglishWorker());
+          const other=bmCellName(english,roster);
+          if(other&&(!match||other.rank>match.rank))match=other;
+        }catch(e){console.warn('BM English fallback',e);}
+      }
+    }
+    raw.push([names[i],english,match?.name,num].filter(Boolean).join(' · '));
     if(!power)return null;
     if(!match){
       // Keep the physical row even if the name needs manual entry.
@@ -1655,8 +1709,9 @@ async function bmTable(boxes,gray,width,worker,roster,passes){
       continue;
     }
     used.add(key);
-    if(row.rank===1)newNames.push(row.name);
+    
     const votes=passes.map(pass=>pass.filter(r=>nickKey(r.name)===key));
+    if(row.rank===1&&votes.some(v=>v.some(r=>r.power===row.power)))newNames.push(row.name);
     const merged=bmCombine([[row],...votes],roster);
     rows.push(merged.rows[0]);warnings.push(...merged.warnings);
   }
@@ -1797,7 +1852,7 @@ async function saveBm(){
     if(!current())return;
     const {groups,repeats}=bmPlan(files,roster);
     for(const group of groups){
-      for(const nick of group.confirm_new)if(!bmReviews.get(group.file).newNames?.includes(nick)&&!confirm('Добавить нового участника '+nick+'?'))throw Error('Добавление отменено');
+      for(const nick of group.confirm_new)if(!bmReviews.get(group.file).newNames?.includes(nick)&&!confirm('Ник не подтверждён повторным чтением. Добавить в состав «'+nick+'»?'))throw Error('Добавление отменено');
       for(const row of group.confirm_power)if(!confirm('Проверь БМ '+row.nickname+' · '+roster.find(r=>r.nickname===row.nickname).combat_power+' → '+row.combat_power+'. Подтвердить?'))throw Error('Исправь БМ '+row.nickname);
     }
     for(const [i,{file,rows,confirm_new,confirm_power}] of groups.entries()){
