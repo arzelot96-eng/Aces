@@ -639,7 +639,7 @@ function drawItem(row,click){
   el.className='drawItem';
   const img=new Image();img.src=item.img;img.alt='';
   const title=drawEl('div','',item.name);
-  title.append(drawEl('small','',row.drawn_at?drawDate(row.drawn_at):'Претенденты · '+row.names.length));
+  title.append(drawEl('small','',row.drawn_at?drawDate(row.drawn_at)+(row.repeated?' · Перерозыгрыш':'')+(row.is_current===false?' · Результат заменён':''):'Претенденты · '+row.names.length));
   el.append(img,title);return el;
 }
 function drawWheel(names){
@@ -686,7 +686,7 @@ function historyRemove(row,draw,page){
   const label=draw?'Удалить розыгрыш из истории':'Удалить выдачу из истории';
   const b=lootButton('',async()=>{
     if(portalRole!=='admin'||b.disabled)return;
-    const note=draw?'Повторный розыгрыш останется недоступен.':'Предмет не вернётся в хранилище. История рулетки сохранится.';
+    const note=draw?'Запись исчезнет из истории. Невыданный предмет можно разыграть повторно.':'Предмет не вернётся в хранилище. История рулетки сохранится.';
     const player=draw?'Победитель: '+row.names[row.winner]:'Получатель: '+row.recipient;
     if(!confirm([label+'?',title,player,drawDate(stamp),'',note,'Отменить удаление нельзя.'].join('\n')))return;
     const token=drawToken,req=lootRequest;
@@ -733,17 +733,23 @@ async function openDrawHistory(page){
     }
   }catch{if(token===drawToken)root.textContent='Не удалось загрузить историю. Открой её ещё раз.';}
 }
+function repeatDraw(item,all,prior){
+  if(portalRole!=='admin'||!all.length)return;
+  showDraw({item_key:item.item_key,loot_id:item.loot_id||item.id,names:all,
+    repeat:true,previous:prior?.drawn_at??null,excluded:prior?.excluded||[],
+    lastWinner:prior?.names[prior.winner]});
+}
 function showDraw(row,page=0){
   const finished=Number.isInteger(row.winner);
   if(!finished&&portalRole!=='admin')return;
-  const token=drawView(finished?'Итоги розыгрыша':'Рулетка'),all=row.names;
+  const token=drawView(finished?'Итоги розыгрыша':row.repeat?'Повторный розыгрыш':'Рулетка'),all=row.names;
   const root=$('drawBody'),tools=$('drawTools'),result=$('drawResult');
   const layout=drawEl('div','drawLayout'),list=drawEl('div','drawRoster'),wheel=drawEl('div','wheelSlot');
   const checkboxes=[],entries=[];
   let pointer,n,names,spin;
   all.forEach((name,i)=>{
     const entry=drawEl(finished?'div':'label','drawRow drawChoice'),num=drawEl('i'),chance=drawEl('b');
-    const check=drawEl('input');check.type='checkbox';check.checked=true;check.disabled=finished;
+    const check=drawEl('input');check.type='checkbox';check.checked=finished||!row.repeat||!row.excluded.includes(name);check.disabled=finished;
     check.setAttribute('aria-label','Участвует · '+name);
     check.onchange=update;
     entry.append(check,num,drawEl('span','',name),chance);list.append(entry);
@@ -772,7 +778,7 @@ function showDraw(row,page=0){
     });
     if(!finished){
       spin.disabled=!n;
-      result.textContent='Участвуют '+n+' из '+all.length+' · Сними галочку, чтобы исключить игрока из этого розыгрыша.';
+      result.textContent=(row.repeat&&row.lastWinner?'Прошлый победитель · '+row.lastWinner+'. ':'')+'Участвуют '+n+' из '+all.length+' · Сними галочку, чтобы исключить игрока из этого розыгрыша.';
     }
   }
   function reveal(index){
@@ -782,18 +788,24 @@ function showDraw(row,page=0){
     result.textContent='Победитель · '+names[index]+'  № '+(index+1)+(excluded.length?' · Исключено: '+excluded.length:'');
   }
   if(page)tools.append(lootButton('К истории',()=>openDrawHistory(page)));
-  if(finished){update();reveal(row.winner);return;}
+  if(finished){
+    update();reveal(row.winner);
+    if(!page&&portalRole==='admin'&&row.loot_id&&row.pool?.length)
+      tools.append(lootButton('Перерозыграть',()=>repeatDraw(row,row.pool,row)));
+    return;
+  }
   spin=lootButton('Крутить',async()=>{
     if(spin.disabled||portalRole!=='admin'||token!==drawToken)return;
+    if(row.repeat&&!confirm('Повторно разыграть «'+lootCatalog[row.item_key].name+'»?\nУчаствуют '+n+' из '+all.length+'. Новый результат станет действующим.'))return;
     spin.disabled=true;checkboxes.forEach(c=>c.disabled=true);result.textContent='Проверяю состав…';
     try{
-      const data=await rosterApi({action:'draw_spin',id:row.loot_id,names:all,excluded:all.filter((_,i)=>!checkboxes[i].checked)});
+      const data=await rosterApi({action:row.repeat?'draw_repeat':'draw_spin',previous:row.previous,id:row.loot_id,names:all,excluded:all.filter((_,i)=>!checkboxes[i].checked)});
       if(token!==drawToken)return;
       if(!data.draw){
-        result.textContent=data.state==='changed'?'Состав изменился. Открой список заново.':'Предмет уже выдан или удалён.';
+        result.textContent=data.state==='stale'?'Результат уже изменился. Открой предмет заново.':data.state==='changed'?'Состав изменился. Открой список заново.':'Предмет уже выдан или удалён.';
         return;
       }
-      if(data.state==='done'){showDraw(data.draw);return;}
+      if(data.state==='done'){showDraw({...data.draw,pool:all});return;}
       const index=data.draw.winner;
       result.textContent='Рулетка крутится…';
       if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&pointer.animate){
@@ -802,7 +814,7 @@ function showDraw(row,page=0){
           {duration:4700,easing:'cubic-bezier(.15,.55,.13,1)'}).finished;
       }
       if(token!==drawToken)return;
-      showDraw(data.draw);
+      showDraw({...data.draw,pool:all});
     }catch{if(token===drawToken){result.textContent='Проверь историю розыгрышей или повтори попытку.';spin.disabled=false;checkboxes.forEach(c=>c.disabled=false);}}
   });
   spin.id='spinDraw';tools.append(spin);update();
@@ -911,6 +923,13 @@ function enableLootClaims(li,r,admin){
         }
         if(!row.draw)for(const actor of row.claimants)list.append(claimEntry(actor));
         panel.append(heading,list);
+        if(row.drawn&&admin&&portalRole==='admin'&&row.claimants.length){
+          panel.append(lootButton('Перерозыграть',()=>{
+            if(!current()||portalRole!=='admin')return;
+            dialog.close();
+            repeatDraw(r,row.claimants.map(a=>a.name),row.draw);
+          }));
+        }
         if(row.drawn&&!row.draw){
           heading.textContent='Розыгрыш завершён. Запись удалена из истории.';
           panel.append(heading);
@@ -922,7 +941,7 @@ function enableLootClaims(li,r,admin){
             return actor?claimEntry(actor,suffix):drawEl('li','',name+(suffix?' · '+suffix:''));
           }
           list.replaceChildren(...row.draw.names.map((name,i)=>finalEntry(name,i===row.draw.winner?'Победитель':'')),...(row.draw.excluded||[]).map(name=>finalEntry(name,'Не участвовал · 0%')));
-          panel.append(lootButton('Итоги',()=>{dialog.close();showDraw(row.draw);}));
+          panel.append(lootButton('Итоги',()=>{dialog.close();showDraw({...row.draw,loot_id:r.id,pool:row.claimants.map(a=>a.name)});}));
           if(!names&&admin)panel.append(lootButton('Выдать',()=>pickRecipient(r,false)));
         }else if(names&&admin&&portalRole==='admin'&&row.claimants.length){
           const btn=$('openDraw');
@@ -1224,7 +1243,7 @@ function dropSections(...keys){
 }
 function invalidateViews(action,body){
   if(action==='attendance_save')dropSections('week:'+body.monday,'roster');
-  else if(['loot_claim','loot_add','loot_issue','draw_spin','draw_delete','target_set'].includes(action))dropSections('loot');
+  else if(['loot_claim','loot_add','loot_issue','draw_spin','draw_repeat','draw_delete','target_set'].includes(action))dropSections('loot');
   else if(['save','remove_member','correct_power','set_class','set_own_class','decide','decide_rename','admin_link','unlink_profile','delete_profile'].includes(action))dropSections();
 }
 function rememberView(key,entry,data){
