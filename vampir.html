@@ -366,6 +366,13 @@
 .bookPanel input{width:100%;min-width:0}
 #profile .bookPanel .loot-recipients{max-height:25vh}
 #profile .bookPanel .loot-recipients button{margin:0;padding:7px 12px}
+</style><style>
+#lootRows .monthlyGate{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;margin:5px 8px 0 0;border-radius:5px;border:1px solid #98694a;background:#34201f;color:#ffd48e;font:bold 14px/1.3 system-ui;vertical-align:middle}
+#lootRows .monthlyGate svg{width:26px;height:20px;filter:drop-shadow(0 0 4px #d48345aa)}
+#lootRows .monthlyGate:not([hidden])+small{display:inline;vertical-align:middle}
+#lootRows .monthlyGate[hidden]{display:none}
+#lootRows .monthlyGate.low+small{color:#efa9ab}
+.loot-actions .monthlyHint{flex-basis:100%;margin:0 0 4px;color:#edca9e}
 </style></head><body><main><small><a class="aces-home" href="./index.html" title="На главную ACES — выбор проекта">ACES</a> • VAMPIR</small><h1>VAMPIR</h1><p id="status" role="status">Проверяем авторизацию…</p><button id="login" hidden>Войти через Discord</button><button id="logout" hidden>Выйти</button><section id="profile" hidden><div class="portal-shell"><nav class="portal-nav" aria-label="Разделы клана"><small><a class="aces-home" href="./index.html" title="На главную ACES — выбор проекта">ACES</a> / КЛАН</small><button id="navAdmin" hidden><span>Администрация</span><svg viewBox="0 0 48 38" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 11 17 20 24 6 31 20 40 11 36 29H12Z" fill="#54212c"/><path d="M9 13 14 29M39 13 34 29M12 26Q24 23 36 26M13 32H35"/><path d="m24 13 3.8 6-3.8 5-3.8-5Z" fill="#f54257"/><path d="m5 7 3 2-1 3-3-2ZM43 7l-3 2 1 3 3-2ZM24 1l2 2-2 2-2-2Z" fill="currentColor" stroke="none"/></svg></button><button id="navProfile" aria-current="page"><span>Профиль</span><svg viewBox="0 0 48 38" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 32 14 27 9 25 14 16Q15 7 24 4 33 7 34 16L39 25 34 27 43 32 30 30 24 35 18 30Z" fill="#321522"/><path d="M14 23Q15 15 24 11 33 15 34 23L30 26 24 31 18 26Z" fill="#140c14"/><path d="m18 19 4 1.5m8-1.5-4 1.5" stroke="#ff6675" stroke-width="2.4"/><path d="M15 27 10 20 17 23M33 27 38 20 31 23M24 5V8"/></svg></button><button id="navRoster"><span>Участники</span><svg viewBox="0 0 48 38" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 23 7 14 13 10 17 13 15 22 17 27 4 30 8 25ZM44 23 41 14 35 10 31 13 33 22 31 27 44 30 40 25Z" fill="#431d2a"/><path d="m7 20 5-3 3 1M41 20l-5-3-3 1"/><path d="M10 33 17 27 13 24 16 13Q18 7 24 5 30 7 32 13L35 24 31 27 38 33 29 31 24 35 19 31Z" fill="#2b1320"/><path d="m16 21 8-7 8 7-3 5-5 4-5-4Z" fill="#130c11"/><path d="m20 21 2 1m6-1-2 1" stroke="#ff6479" stroke-width="2.2"/></svg></button><button id="navLoot"><span>Хранилище / Лут</span><svg viewBox="0 0 48 38" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 17V13Q6 6 13 6H35Q42 6 42 13V17ZM7 18H41V31H7Z" fill="#491c29"/><path d="M12 16V12Q12 8 16 6M36 16V12Q36 8 32 6M13 19V31M35 19V31M7 25l6 6m28-6-6 6M16 28H32M17 11H31"/><path d="m24 13 6 5-2 6-4 3-4-3-2-6Z" fill="#210e18"/><path d="m24 16 2.8 3.5L24 24l-2.8-4.5Z" fill="#ff435e" stroke="none"/></svg></button><button id="navActivities"><span>Активности</span><svg viewBox="0 0 48 38" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 3 7 2 20 20-4 4L9 10ZM42 3l-7 2-20 20 4 4 20-19Z" fill="#a16b4b"/><path d="m10 25 9 7m10 0 9-7M14 29l-5 5m25-5 5 5M8 32l3 3m26 0 3-3"/><path d="m24 12 6 6-6 7-6-7Z" fill="#36121b"/><path d="m24 15 2.5 3-2.5 4-2.5-4Z" fill="#ff435e" stroke="none"/></svg></button></nav><section id="lootView" class="panel" hidden><div class="target-header"><div><small><a class="aces-home" href="./index.html">ACES</a> / <a class="aces-home" href="#" id="lootHome">ХРАНИЛИЩЕ</a> / <a class="aces-home" href="#" id="lootHistory">ИСТОРИЯ</a></small><h2 id="lootTitle">Хранилище / Лут</h2><button id="lootAdd" hidden>Добавить лут</button></div><button id="drawHistory" type="button" aria-haspopup="dialog"><span>История рулетки</span>
 <svg viewBox="-60 -60 120 120" width="104" height="104" aria-hidden="true">
 <defs><linearGradient id="rouletteGold" x2="0" y2="1"><stop stop-color="#ffe4a8"/><stop offset=".5" stop-color="#b37549"/><stop offset="1" stop-color="#ffd299"/></linearGradient>
@@ -948,12 +955,22 @@ function enableLootClaims(li,r,admin){
   badge.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M1 20v-1a8 6 0 0 1 16 0v1z"/><path opacity=".72" d="M14 4.8a3.7 3.7 0 1 1 0 6.4 6 6 0 0 0 0-6.4M16 13c4 0 7 2.4 7 5.5V20h-4v-1a7 7 0 0 0-3-6"/></svg>';
   const count=document.createElement('span');
   badge.append(count);li.append(open,badge);
+  const gate=drawEl('span','monthlyGate'),limit=drawEl('span');
+  gate.append($('playerMonth').parentElement.querySelector('svg').cloneNode(true),limit);
+  detail.before(gate);
+  const gated=()=>r.minimum_month>0&&!r.mine&&!r.drawn&&(r.my_month==null||r.my_month<r.minimum_month);
+  const hint=()=> 'Нужно от '+r.minimum_month+' посещений за текущий месяц (МСК). У тебя '+(r.my_month??'—')+'.';
   function paint(row){
     r.mine=!!row.mine;r.claim_count=row.claim_count||0;
     r.drawn=!!row.drawn;
-    detail.textContent=r.drawn?'Розыгрыш завершён':driverName&&!admin?'Только просмотр':r.mine?'Вы в списке претендентов':'Можно выдать';
+    r.minimum_month=row.minimum_month||0;r.my_month=row.my_month;
+    gate.hidden=!r.minimum_month;
+    gate.classList.toggle('low',gated());
+    limit.textContent=r.minimum_month+'+';
+    gate.setAttribute('aria-label',hint());
+    detail.textContent=r.drawn?'Розыгрыш завершён':driverName&&!admin?'Только просмотр':r.mine?'Вы в списке претендентов':gated()?'За месяц · '+(r.my_month??'—'):'Можно выдать';
     li.classList.toggle('loot-mine',r.mine);
-    open.setAttribute('aria-label',title+' · '+(r.drawn?'Итоги розыгрыша':r.mine?'Отказаться':'Хочу'));
+    open.setAttribute('aria-label',title+' · '+(r.drawn?'Итоги розыгрыша':r.mine?'Отказаться':gated()?hint():'Хочу'));
     open.setAttribute('aria-haspopup','dialog');
     badge.title='Претенденты · '+r.claim_count;
     badge.setAttribute('aria-label',badge.title+' · '+title);
@@ -989,6 +1006,12 @@ function enableLootClaims(li,r,admin){
         paint(row);
         if(!current())return;
         status.textContent='';
+        if(!names&&!row.drawn&&!(driverName&&!admin)&&(!writing||want&&!row.mine)){
+          panel.replaceChildren();
+          choices();
+          if(writing&&!gated())status.textContent='Заявка не принята. Обнови список.';
+          return;
+        }
         if(writing&&row.drawn){panel.replaceChildren();}else if(writing){dialog.close();open.focus({preventScroll:true});return;}
         const heading=document.createElement('strong'),list=document.createElement('ol');
         heading.textContent='Претенденты · '+row.claim_count;
@@ -1043,10 +1066,16 @@ function enableLootClaims(li,r,admin){
       status.textContent='Чтобы претендовать на лут, привяжи персонажа в профиле.';
       return;
     }
-    const choice=lootButton(r.mine?'Отказаться':'Хочу',()=>request(!r.mine));
-    panel.append(choice);
-    if(admin)panel.append(lootButton('Выдать',()=>pickRecipient(r,false)));
-    choice.focus();
+    function choices(){
+      if(r.minimum_month)panel.append(drawEl('p','monthlyHint',hint()));
+      const choice=lootButton(r.mine?'Отказаться':'Хочу',()=>request(!r.mine));
+      choice.disabled=gated();
+      panel.append(choice);
+      if(admin)panel.append(lootButton('Выдать',()=>pickRecipient(r,false)));
+      if(!choice.disabled)choice.focus();
+    }
+    if(r.minimum_month){await request();return;}
+    choices();
   }
 }
 async function pickRecipient(r,edit){
