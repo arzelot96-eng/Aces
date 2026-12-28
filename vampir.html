@@ -394,6 +394,32 @@
 #lootDialog .loot-compact .loot-item>div:first-of-type{flex:1 1 120px}
 #lootDialog .minNote{font-size:14px;line-height:1.45;color:#d9bbae;letter-spacing:normal;margin:0}
 #lootDialog .limitEdit{border-top:1px solid #67464d;padding-top:12px}
+</style><style>
+#profile #keyOpen,#profile #keyClose,#profile #keyRetry{padding:6px 12px;margin:0;min-height:34px;font-size:14px}
+#keyDialog{width:min(780px,96vw);max-width:96vw;max-height:92dvh;background:linear-gradient(125deg,#2c1923,#140e14 76%);color:#f5ded1;border:1px solid #a47759;border-radius:8px;padding:clamp(12px,2vw,24px);text-align:left;overflow:auto}
+#keyDialog::backdrop{background:#0b050bd6}
+.keyHead,.keyFilters,.keyFilters label{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.keyHead{justify-content:space-between;margin-bottom:14px}
+#keyTitle{margin:0;color:#f4cd9d;font:bold 22px Georgia,serif}
+#profile #keyClose{font-size:23px;line-height:1;padding:4px 10px}
+#keyDialog :is(input,select){margin:0;padding:7px 9px;width:175px;font-size:14px;min-width:0}
+#keyDialog input[type=checkbox]{flex:none;width:17px;height:17px;accent-color:#ad4059}
+.keyFilters label{font-size:14px;gap:6px;cursor:pointer}
+#keyInfo,.keyNote{font-size:13px;letter-spacing:normal;color:#e3bb91;line-height:1.45;margin:12px 0}
+#keyDialog .keyNote{margin-bottom:0;color:#c1a8ac}
+#keyScroll{overflow:auto;max-height:55dvh;border:1px solid #775044;border-radius:5px;scrollbar-color:#916056 #20131a}
+#keyScroll table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+#keyScroll :is(td,th){padding:8px;text-align:center;border-bottom:1px solid #51333c}
+#keyScroll :is(td,th):first-child{text-align:left;overflow-wrap:anywhere;min-width:95px}
+#keyScroll thead th{padding:0;position:sticky;top:0;background:#492331;color:#f3d09d}
+#profile #keyCols button{width:100%;font:inherit;color:inherit;padding:10px 6px;border:0;margin:0;background:none;box-shadow:none;white-space:nowrap}
+#keyCols [aria-sort]:not([aria-sort=none]){background:#743349}
+#keyRows tr:nth-child(even){background:#ffffff05}
+#keyRows td:last-child{font-weight:bold;color:#f9d199}
+#keyRows td.missed{color:#fa9bad}
+#keyRows tr.absent{background:#811e3836}
+#keyRows tr:hover{background:#6e2b3f66}
+@media(max-width:550px){#keyDialog :is(input,select){flex:1;width:135px}#keyDialog .keyFilters label{flex-basis:100%}#keyScroll table{font-size:12px;table-layout:fixed}#keyScroll :is(td,th):first-child{width:30%;min-width:0}#profile #keyCols button{white-space:normal;padding:10px 0;font-size:clamp(9px,2.7vw,12px)}#keyScroll :is(td,th){padding:8px 2px}}
 </style></head><body><main><small><a class="aces-home" href="./index.html" title="На главную ACES — выбор проекта">ACES</a> • VAMPIR</small><h1>VAMPIR</h1><p id="status" role="status">Проверяем авторизацию…</p><button id="login" hidden>Войти через Discord</button><button id="logout" hidden>Выйти</button><section id="profile" hidden><div class="portal-shell"><nav class="portal-nav" aria-label="Разделы клана"><small><a class="aces-home" href="./index.html" title="На главную ACES — выбор проекта">ACES</a> / КЛАН</small><button id="navAdmin" hidden><span>Администрация</span><svg viewBox="0 0 48 38" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 11 17 20 24 6 31 20 40 11 36 29H12Z" fill="#54212c"/><path d="M9 13 14 29M39 13 34 29M12 26Q24 23 36 26M13 32H35"/><path d="m24 13 3.8 6-3.8 5-3.8-5Z" fill="#f54257"/><path d="m5 7 3 2-1 3-3-2ZM43 7l-3 2 1 3 3-2ZM24 1l2 2-2 2-2-2Z" fill="currentColor" stroke="none"/></svg></button><button id="navProfile" aria-current="page"><span>Профиль</span><svg viewBox="0 0 48 38" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 32 14 27 9 25 14 16Q15 7 24 4 33 7 34 16L39 25 34 27 43 32 30 30 24 35 18 30Z" fill="#321522"/><path d="M14 23Q15 15 24 11 33 15 34 23L30 26 24 31 18 26Z" fill="#140c14"/><path d="m18 19 4 1.5m8-1.5-4 1.5" stroke="#ff6675" stroke-width="2.4"/><path d="M15 27 10 20 17 23M33 27 38 20 31 23M24 5V8"/></svg></button><button id="navRoster"><span>Участники</span><svg viewBox="0 0 48 38" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 23 7 14 13 10 17 13 15 22 17 27 4 30 8 25ZM44 23 41 14 35 10 31 13 33 22 31 27 44 30 40 25Z" fill="#431d2a"/><path d="m7 20 5-3 3 1M41 20l-5-3-3 1"/><path d="M10 33 17 27 13 24 16 13Q18 7 24 5 30 7 32 13L35 24 31 27 38 33 29 31 24 35 19 31Z" fill="#2b1320"/><path d="m16 21 8-7 8 7-3 5-5 4-5-4Z" fill="#130c11"/><path d="m20 21 2 1m6-1-2 1" stroke="#ff6479" stroke-width="2.2"/></svg></button><button id="navLoot"><span>Хранилище / Лут</span><svg viewBox="0 0 48 38" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 17V13Q6 6 13 6H35Q42 6 42 13V17ZM7 18H41V31H7Z" fill="#491c29"/><path d="M12 16V12Q12 8 16 6M36 16V12Q36 8 32 6M13 19V31M35 19V31M7 25l6 6m28-6-6 6M16 28H32M17 11H31"/><path d="m24 13 6 5-2 6-4 3-4-3-2-6Z" fill="#210e18"/><path d="m24 16 2.8 3.5L24 24l-2.8-4.5Z" fill="#ff435e" stroke="none"/></svg></button><button id="navActivities"><span>Активности</span><svg viewBox="0 0 48 38" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 3 7 2 20 20-4 4L9 10ZM42 3l-7 2-20 20 4 4 20-19Z" fill="#a16b4b"/><path d="m10 25 9 7m10 0 9-7M14 29l-5 5m25-5 5 5M8 32l3 3m26 0 3-3"/><path d="m24 12 6 6-6 7-6-7Z" fill="#36121b"/><path d="m24 15 2.5 3-2.5 4-2.5-4Z" fill="#ff435e" stroke="none"/></svg></button></nav><section id="lootView" class="panel" hidden><div class="target-header"><div><small><a class="aces-home" href="./index.html">ACES</a> / <a class="aces-home" href="#" id="lootHome">ХРАНИЛИЩЕ</a> / <a class="aces-home" href="#" id="lootHistory">ИСТОРИЯ</a></small><h2 id="lootTitle">Хранилище / Лут</h2><button id="lootAdd" hidden>Добавить лут</button></div><button id="drawHistory" type="button" aria-haspopup="dialog"><span>История рулетки</span>
 <svg viewBox="-60 -60 120 120" width="104" height="104" aria-hidden="true">
 <defs><linearGradient id="rouletteGold" x2="0" y2="1"><stop stop-color="#ffe4a8"/><stop offset=".5" stop-color="#b37549"/><stop offset="1" stop-color="#ffd299"/></linearGradient>
@@ -407,8 +433,18 @@
 <div class="target-item"><img width="66" height="66" src="data:image/webp;base64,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" alt="Сфера"><div id="target-orb" class="target-slots"></div></div>
 <div class="target-item"><button type="button" id="bookCrafters" aria-haspopup="dialog" aria-label="Скрафтили Книгу" title="Скрафтили Книгу"><img width="66" height="66" src="data:image/webp;base64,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" alt=""></button><div id="target-scroll" class="target-slots"></div></div>
 </div><div id="targetNotice" role="status"></div></aside></div><p id="lootStatus" role="status"></p><ul class="loot-list" id="lootRows"></ul><nav id="lootPages" aria-label="Страницы истории выдачи" hidden></nav><dialog id="lootDialog" aria-labelledby="lootDialogTitle"><h3 id="lootDialogTitle"></h3><div id="lootDialogBody"></div><p id="lootDialogStatus" role="status"></p><button id="lootClose">Закрыть</button><button type="button" id="openDraw" hidden>Рулетка</button></dialog>
-<dialog id="drawDialog" aria-labelledby="drawTitle"><h3 id="drawTitle"></h3><div id="drawBody"></div><p id="drawResult" role="status"></p><footer><div id="drawTools"></div><button id="closeDraw" type="button">Закрыть</button></footer></dialog></section><section id="activitiesView" class="panel" hidden><small><a class="aces-home" href="./index.html">ACES</a> / АКТИВНОСТИ</small><div class="att-top"><h2>Активности</h2><div class="att-week"><button id="attPrev" aria-label="Предыдущая неделя">‹</button><strong id="attRange"></strong><button id="attNext" aria-label="Следующая неделя">›</button><button id="attNow" class="aces-home">Текущая неделя</button></div></div>
-<div class="att-tools"><input id="attSearch" type="search" placeholder="Поиск по нику" aria-label="Поиск по нику"><span id="attSize"></span><span id="attState" role="status"></span><button id="attRetry" hidden>Повторить</button></div>
+<dialog id="keyDialog" aria-labelledby="keyTitle">
+<div class="keyHead"><h3 id="keyTitle">Важные активности</h3><button type="button" id="keyClose" aria-label="Закрыть">×</button></div>
+<div class="keyFilters">
+<select id="keyPeriod" aria-label="Период"></select>
+<input type="search" id="keySearch" placeholder="Поиск по нику" aria-label="Поиск по нику">
+<label><input id="keyZero" type="checkbox"> Без посещений</label>
+</div>
+<p id="keyInfo" role="status"></p><button id="keyRetry" hidden>Повторить</button>
+<div id="keyScroll" tabindex="0" hidden><table aria-label="Посещения важных активностей"><thead><tr id="keyCols"></tr></thead><tbody id="keyRows"></tbody></table></div>
+<p class="keyNote">Текущий состав · Календарные месяцы по МСК. Учитываются только события с отметками. Игрок мог вступить в клан позже.</p>
+</dialog><dialog id="drawDialog" aria-labelledby="drawTitle"><h3 id="drawTitle"></h3><div id="drawBody"></div><p id="drawResult" role="status"></p><footer><div id="drawTools"></div><button id="closeDraw" type="button">Закрыть</button></footer></dialog></section><section id="activitiesView" class="panel" hidden><small><a class="aces-home" href="./index.html">ACES</a> / АКТИВНОСТИ</small><div class="att-top"><h2>Активности</h2><div class="att-week"><button id="attPrev" aria-label="Предыдущая неделя">‹</button><strong id="attRange"></strong><button id="attNext" aria-label="Следующая неделя">›</button><button id="attNow" class="aces-home">Текущая неделя</button></div></div>
+<div class="att-tools"><input id="attSearch" type="search" placeholder="Поиск по нику" aria-label="Поиск по нику"><span id="attSize"></span><button type="button" id="keyOpen" aria-haspopup="dialog">Важные активности</button><span id="attState" role="status"></span><button id="attRetry" hidden>Повторить</button></div>
 <div id="attScroll" role="region" aria-label="Посещаемость участников" tabindex="0" hidden><table id="attTable" aria-label="Явка за неделю"></table></div><p id="attEmpty" hidden>Участники не найдены.</p></section><div id="profileView" class="layout"><div class="profile-stack"><section class="panel dossier"><small>ЛИЧНОЕ ДЕЛО</small><div class="profile-identity"><div class="portrait"><a id="avatarLink" target="_blank" rel="noopener noreferrer" title="Открыть профиль Discord"><img id="avatar" hidden alt="Аватар Discord"></a><span id="profileClass" hidden></span></div><div class="profile-name"><h2 id="discordName"></h2><p id="clanRole"></p></div><div class="profile-stats" id="personalStats" aria-label="Посещаемость"><div class="profile-stat" title="Текущая неделя с понедельника"><svg width="24" height="28" viewBox="0 0 24 28" aria-hidden="true"><path transform="translate(0 0)" d="M14 2 3 16h8L8 26l13-15h-8l4-9Z" fill="currentColor" stroke="#ffe0a3" stroke-width=".8" stroke-linejoin="round"/></svg><strong id="personalWeek">—</strong><span>Неделя</span></div><div class="profile-stat" title="Текущий календарный месяц"><svg width="38" height="28" viewBox="0 0 38 28" aria-hidden="true"><path transform="translate(0 0)" d="M14 2 3 16h8L8 26l13-15h-8l4-9Z" fill="currentColor" stroke="#ffe0a3" stroke-width=".8" stroke-linejoin="round"/><path transform="translate(14 0)" d="M14 2 3 16h8L8 26l13-15h-8l4-9Z" fill="currentColor" stroke="#ffe0a3" stroke-width=".8" stroke-linejoin="round"/></svg><strong id="personalMonth">—</strong><span>Месяц</span></div></div></div><div class="profile-controls"><label>Игровой ник <input id="gameName" maxlength="80"></label><button id="saveName" aria-label="Запросить смену игрового ника">Запросить</button></div><p id="nameStatus" role="status"></p><div id="ownClassControls" class="profile-controls" hidden><label><span id="classCaption">Мой класс</span><select id="ownClassSelect"></select></label><button id="saveOwnClass" type="button" aria-label="Сохранить класс">Сохранить</button></div><p id="ownClassStatus" role="status"></p><div id="profileAdminActions" hidden style="border-top:1px solid #65453d;padding-top:12px;margin-top:12px"><h3>Управление профилем</h3>
 <div id="boundBox" hidden style="margin-bottom:16px"><p id="boundName" style="color:#edc89e;margin:0 0 8px"></p><button id="unlinkProfile" type="button">Отвязать от персонажа</button></div>
 <div id="directBox" hidden style="margin-bottom:16px">
@@ -1268,7 +1304,7 @@ function attEl(tag,cls,label){
 function attStatus(msg,error=false){
   $('attState').textContent=msg;$('attState').dataset.error=String(error);
   $('attRetry').hidden=!error;
-  for(const key of ['attPrev','attNext','attNow'])$(key).disabled=attPending.size>0;
+  for(const key of ['attPrev','attNext','attNow','keyOpen'])$(key).disabled=attPending.size>0;
 }
 function attFilter(){
   const q=$('attSearch').value.toLowerCase().trim();
@@ -1279,6 +1315,82 @@ function attFilter(){
 }
 const attByName=new Intl.Collator('ru',{numeric:true,sensitivity:'base'});
 let attOrderDirty=false;
+const keyCols=[['nickname','Никнейм'],['defense','Защита'],['mission','Миссия'],['capture','Захват'],['total','Всего']];
+let keyData=null,keySort='total',keyAsc=true,keyEpoch=0;
+function keyRender(){
+  if(!keyData)return;
+  const period=$('keyPeriod').value,query=$('keySearch').value.trim().toLowerCase();
+  const events=Object.entries(keyData.events).reduce((sum,[month,n])=>sum+(!period||period===month?n:0),0);
+  const rows=keyData.rows.map(({nickname,months})=>{
+    const row={nickname,defense:0,mission:0,capture:0};
+    for(const [month,counts] of Object.entries(months)){
+      if(period&&month!==period)continue;
+      for(const field of ['defense','mission','capture'])row[field]+=counts[field];
+    }
+    row.total=row.defense+row.mission+row.capture;
+    return row;
+  });
+  const visible=rows.filter(r=>r.nickname.toLowerCase().includes(query)&&(!$('keyZero').checked||!r.total));
+  visible.sort((a,b)=>{
+    const byName=attByName.compare(a.nickname,b.nickname);
+    return (keyAsc?1:-1)*(keySort==='nickname'?byName:a[keySort]-b[keySort])||byName;
+  });
+  keyCols.forEach(([field,title],i)=>{
+    const th=$('keyCols').children[i],sorted=field===keySort;
+    th.setAttribute('aria-sort',sorted?(keyAsc?'ascending':'descending'):'none');
+    th.firstChild.textContent=title+(sorted?(keyAsc?' ↑':' ↓'):'');
+  });
+  $('keyInfo').textContent=!events?'За этот период ещё нет отметок.':('Событий · '+events+'　 Без посещений · '+rows.filter(r=>!r.total).length+'　 Показано · '+visible.length+' из '+rows.length);
+  $('keyRows').replaceChildren();
+  $('keyScroll').hidden=!events||!visible.length;
+  if(!events)return;
+  if(!visible.length)$('keyInfo').textContent+=' · Никого не найдено';
+  for(const row of visible){
+    const tr=attEl('tr',row.total?'':'absent');
+    for(const [k] of keyCols)tr.append(attEl('td',row[k]===0?'missed':'',row[k]));
+    $('keyRows').append(tr);
+  }
+  $('keyScroll').scrollTop=0;
+}
+for(const [field,title] of keyCols){
+  const th=attEl('th'),button=attEl('button','',title);
+  th.scope='col';button.type='button';
+  button.onclick=()=>{keyAsc=keySort===field?!keyAsc:true;keySort=field;keyRender();};
+  th.append(button);$('keyCols').append(th);
+}
+async function keyLoad(){
+  const epoch=++keyEpoch;
+  keyData=null;$('keyScroll').hidden=$('keyRetry').hidden=true;
+  $('keyInfo').textContent='Загрузка посещаемости…';
+  try{
+    const data=await rosterApi({action:'attendance_summary'});
+    if(epoch!==keyEpoch||!$('keyDialog').open)return;
+    const period=$('keyPeriod'),today=attToday().slice(0,7);
+    period.replaceChildren(new Option('За всё время',''));
+    const formatter=new Intl.DateTimeFormat('ru-RU',{month:'long',year:'numeric',timeZone:'UTC'});
+    for(const month of [...new Set([today,...Object.keys(data.events)])].sort().reverse()){
+      const label=formatter.format(new Date(month+'-01T00:00:00Z'));
+      period.add(new Option(label[0].toUpperCase()+label.slice(1),month));
+    }
+    period.value=today;keyData=data;keyRender();
+  }catch{
+    if(epoch!==keyEpoch)return;
+    $('keyInfo').textContent='Не удалось загрузить посещаемость.';$('keyRetry').hidden=false;
+  }
+}
+function keyReset(){
+  ++keyEpoch;keyData=null;$('keyRows').replaceChildren();$('keyInfo').textContent='';
+  $('keyPeriod').replaceChildren();$('keySearch').value='';$('keyZero').checked=false;
+}
+$('keyOpen').onclick=()=>{
+  if(attPending.size||!canEnter)return;
+  keyReset();keySort='total';keyAsc=true;
+  $('keyDialog').showModal();keyLoad();
+};
+$('keyRetry').onclick=keyLoad;
+$('keySearch').oninput=$('keyZero').onchange=$('keyPeriod').onchange=keyRender;
+$('keyClose').onclick=()=>$('keyDialog').close();
+$('keyDialog').onclose=()=>{if(!$('keyDialog').open)keyReset();};
 function attRank(a,b){
   return Number(b[2].textContent)-Number(a[2].textContent)||attByName.compare(a[0],b[0]);
 }
@@ -1382,6 +1494,7 @@ async function attLoad(week){
   }catch{if(epoch===attEpoch)attStatus('Не удалось загрузить неделю.',true);}
 }
 function attReset(){
+  $('keyDialog').close();keyReset();
   ++attEpoch;clearTimeout(attTimer);attPending.clear();attSending=attFailed=false;attRows=[];attWeek='';
   $('attTable').replaceChildren();$('attSearch').value='';
 }
@@ -1516,7 +1629,7 @@ async function rosterApi(body){
   try{return await rosterRequest(body);}
   finally{invalidateViews(body.action,body);}
 }
-async function rosterRequest(body){if(!['portal_sections','loot_list','loot_claims','loot_claim','attendance_week','attendance_save'].includes(body.action)&&body.action!=='list'&&body.action!=='history'&&body.action!=='archive'&&body.action!=='profile')invalidateRosterOcrCache();const epoch=rosterOcrEpoch,user=activeSession?.user?.id;const {data,error}=await supabase.functions.invoke('clan-roster',{body,headers:{Authorization:'Bearer '+activeSession.access_token}});if(error?.context?.status===403&&user===activeSession?.user.id&&canEnter){
+async function rosterRequest(body){if(!['portal_sections','loot_list','loot_claims','loot_claim','attendance_week','attendance_summary','attendance_save'].includes(body.action)&&body.action!=='list'&&body.action!=='history'&&body.action!=='archive'&&body.action!=='profile')invalidateRosterOcrCache();const epoch=rosterOcrEpoch,user=activeSession?.user?.id;const {data,error}=await supabase.functions.invoke('clan-roster',{body,headers:{Authorization:'Bearer '+activeSession.access_token}});if(error?.context?.status===403&&user===activeSession?.user.id&&canEnter){
   const reason=await error.context.clone().json().catch(()=>null);
   if(reason?.error==='link_required'&&user===activeSession?.user.id){setAccess(false,null);openDossier();}
 }
