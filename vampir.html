@@ -1179,7 +1179,7 @@ function enableLootClaims(li,r,admin){
           }
           list.replaceChildren(...row.draw.names.map((name,i)=>finalEntry(name,i===row.draw.winner?'Победитель':'')),...(row.draw.excluded||[]).map(name=>finalEntry(name,'Не участвовал · 0%')));
           panel.append(lootButton('Итоги',()=>{dialog.close();showDraw({...row.draw,loot_id:r.id,pool:row.claimants.map(a=>a.name),poolVisits:drawVisits(row.claimants)});}));
-          if(!names&&admin)panel.append(lootButton('Выдать',()=>pickRecipient(r,false)));
+          if(admin)panel.append(lootButton('Выдать',()=>pickRecipient(r,false,row.draw.names[row.draw.winner])));
         }else if(names&&admin&&portalRole==='admin'&&row.claimants.length){
           const btn=$('openDraw');
           btn.hidden=false;
@@ -1231,7 +1231,7 @@ function enableLootClaims(li,r,admin){
     choices();
   }
 }
-async function pickRecipient(r,edit){
+async function pickRecipient(r,edit,winner=''){
   const item=lootCatalog[r.item_key].name;
   const root=lootModal(edit?'Изменить получателя':item);
   if(!root)return;
@@ -1244,6 +1244,11 @@ async function pickRecipient(r,edit){
   const search=document.createElement('input'),list=document.createElement('div');
   search.placeholder='Поиск по никнейму';
   search.setAttribute('aria-label',search.placeholder);
+  if(winner){
+    root.append(drawEl('p','','Победитель рулетки · '+winner));
+    search.type='search';
+    search.value=winner;
+  }
   list.className='loot-recipients';
   root.append(search,list);
   list.textContent='Загрузка…';
@@ -1258,7 +1263,7 @@ async function pickRecipient(r,edit){
       if(busy)return;
       list.replaceChildren();
       for(const {nickname} of members){
-        if(!nickname.toLowerCase().includes(search.value.trim().toLowerCase()))continue;
+        if(winner&&search.value===winner ? nickname!==winner : !nickname.toLowerCase().includes(search.value.trim().toLowerCase()))continue;
         const b=lootButton(nickname,async()=>{
           if(busy||!current())return;
           if(!edit){
@@ -1279,7 +1284,7 @@ async function pickRecipient(r,edit){
         });
         list.append(b);
       }
-      if(!list.childElementCount)list.textContent='Других участников не найдено.';
+      if(!list.childElementCount)list.textContent=winner&&search.value===winner?'Победитель не найден в составе. Проверь ник или очисти поиск.':'Других участников не найдено.';
     }
     search.oninput=draw;draw();
   }catch{list.textContent='Не удалось загрузить участников.';}
